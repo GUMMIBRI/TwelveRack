@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file:; style-src 'self' 'unsafe-inline'">
+<title>Twelve Edit • Firmware browser</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101216;color:#edf1f6;font:15px 'Segoe UI',sans-serif;--amber:#ffbd6c;--line:#343940;--muted:#b2bac5;overflow:hidden}
+header,nav,footer{display:flex;align-items:center;gap:16px}
+header{height:72px;padding:0 3vw;border-bottom:1px solid var(--line);background:#181b20}
+header b{font-size:21px;letter-spacing:-.5px}header b span{color:var(--amber)}
+#status{margin-left:auto;color:var(--muted)}#status:before{content:'●';color:#98a5b5;margin-right:8px}
+button,input{font:600 14px 'Segoe UI';padding:11px 16px;border-radius:7px;color:inherit;border:1px solid var(--line);background:#292e35}
+button{cursor:pointer}button:hover{background:#363d46}button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+#connect{background:var(--amber);color:#191b1e}#connect:disabled{opacity:.38;cursor:default}
+main{width:min(94vw,1360px);margin:auto}nav{height:78px}#file{font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#count{color:var(--amber);white-space:nowrap}input{margin-left:auto;background:#171a1f;width:226px;font-weight:400}
+section{display:grid;grid-template-columns:minmax(320px,1.1fr) minmax(420px,1fr);gap:20px;height:calc(100vh - 212px)}
+#list,article{background:#191c21;border:1px solid var(--line);border-radius:12px;overflow:auto}
+#list{padding:6px}#list button{width:100%;display:grid;align-items:center;grid-template-columns:44px 1fr auto;text-align:left;background:transparent;border:0;padding:13px 15px;font-size:16px}
+#list button:hover{background:#242933}#list button[aria-current=true]{background:#403226;color:#ffd095}
+small,footer,p{color:var(--muted);font-size:14px;line-height:1.55;font-weight:400}#list small{font-variant-numeric:tabular-nums}
+article{padding:clamp(22px,2.5vw,42px)}h1{font-size:clamp(26px,3vw,44px);letter-spacing:-1.2px;margin:4px 0 10px}h2{font-size:14px;color:var(--amber);text-transform:uppercase;letter-spacing:1.6px;margin:0}
+#controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin:24px 0}
+.control{padding:14px 6px;background:#23272e;border-radius:8px;text-align:center;font-weight:600;font-size:14px}
+.control:before{content:'';display:block;margin:2px auto 10px;border:2px solid #a1aabb;border-radius:50%;height:32px;width:32px;background:linear-gradient(#ffbd6c,#ffbd6c) center top/3px 12px no-repeat,#111419;box-shadow:0 0 0 3px #111419}
+.toggle:before{height:16px;width:32px;border-radius:12px;background:radial-gradient(circle at 8px 8px,#a1aabb 5px,transparent 6px),#111419;margin:10px auto 18px}
+#rigs{line-height:1.95;white-space:pre-line;font-size:15px;color:#dce4ee;border-top:1px solid var(--line);padding-top:14px}
+#rigs:empty{display:none}footer{height:62px;font-size:13px}#hash{margin-left:auto;font-family:Consolas}#help{padding:18px}#hint{max-width:58ch}
+#pictures{display:flex;gap:16px;flex-wrap:wrap}figure{margin:0;text-align:center;font-size:12px;color:var(--muted)}
+figure img{display:block;max-height:66px;max-width:135px;margin:0 auto 5px;object-fit:contain}
+#artnote{font-size:13px;color:var(--amber);margin-bottom:12px}
+</style></head><body>
+<header><b><span>TWELVE</span> EDIT</b><span id="status">Offline</span>
+<button id="art">Avid graphics…</button><button id="open">Open firmware…</button><button id="connect" disabled>Connect to rack →</button></header>
+<main><nav><strong id="file">Eleven Rack</strong><span id="count"></span><input type="search" id="filter" aria-label="Find amp" placeholder="Find an amp or slot" disabled></nav>
+<section><div id="list"></div><article><div id="artnote" role="status"></div>
+<h2 id="position">Getting started</h2><h1 id="name">Choose your firmware</h1>
+<p id="profile"></p><div id="pictures"></div><div id="controls"></div><div id="rigs"></div><p id="hint"></p>
+</article></section>
+<footer>Match the file to the rack before connecting. Opening a DFU only reads the file.<span id="hash"></span></footer>
+</main>
+<script src="js/state.js"></script><script src="js/protocol.js"></script>
+<script src="js/chain-graphics.js"></script><script src="js/twelve-map.js"></script><script src="js/twelve-browser.js"></script>
+</body></html>

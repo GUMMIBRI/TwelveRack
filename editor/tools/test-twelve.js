@@ -1,0 +1,38 @@
+// Offline test with user-supplied DFUs. Never opens MIDI.
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const assert=require('node:assert/strict');
+const {loadMap}=require('../src/js/twelve-load');
+const {parse}=require('../src/js/firmware');
+const context=vm.createContext({window:{addEventListener(){}},appLog(){},assert,Buffer});
+for(const name of ['state','protocol','twelve-map']){
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/js',name+'.js'),'utf8'),context);
+}
+if(process.argv.length===2) throw Error('Pass one or more DFU files as arguments.');
+for(const filename of process.argv.slice(2)){
+  const fw=context.fw=loadMap(filename);
+  const bytes=fs.readFileSync(filename);
+  assert.throws(()=>parse(bytes.subarray(1)));
+  bytes[10241]^=1;
+  assert.throws(()=>parse(bytes),/checksum/);
+  vm.runInContext('('+function(){
+    const rows=applyTwelve(fw);
+    assert.equal(rows.length,fw.count);
+    assert.equal(new Set(rows.map(x=>x.key)).size,fw.count);
+    if(['T6','T7'].includes(fw.version)){
+      assert.equal(fw.entries.map(x=>x.profile).join(),[14,22,22,22,14,19,15,...Array.from({length:26},(_,i)=>i+7),0,1,2,3,4,5,6].join());
+      assert.equal(rows[3].profileKey,'rb01b_red');
+      assert.equal(rows[39].profileKey,'black_mini');
+    }
+    for(const r of rows){
+      assert.equal(AMP_SELECT_BY_V0[r.v0],r);
+      assert.equal(AMP_SELECT_BY_KEY[r.key],r);
+      assert.equal(AMP_NAME_MAP[r.key],fw.entries[r.slot-1].label);
+      assert.ok(getOrderedToneKnobs(r.key).length);
+      const id=r.id??Number(Object.keys(twelveStockIds).find(k=>twelveStockIds[k]===r.key));
+      const body=Buffer.alloc(8);body.write('6dls');body.writeUInt32LE(id,4);
+      assert.equal(decodeAmpKey(body).key,r.key);
+      if(fw.expanded) assert.equal(((r.v0+64)&127)*fw.count>>7,r.slot-1);
+    }
+  }.toString()+')()',context);
+  console.log(fw.filename,fw.version,fw.count,'slots OK');
+}

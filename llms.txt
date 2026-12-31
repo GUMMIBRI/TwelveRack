@@ -27,7 +27,13 @@ SHA-256 of complete files
 - HeadRush Pedalboard 2.7 application after extraction, not the update archive
   8f89943c66820fb68a363895e983e035755af3290333e1e3f41821b488af4856
 
-T1 through T6 use stock 2.0.1 as the base. All seven report revision 0x2001 in the DFU suffix. A version readout alone cannot distinguish them. Do not apply 2.0.1 offsets to the community 2.0.2 build.
+T1 through T7 use stock 2.0.1 as the base. All report revision 0x2001 in the DFU suffix. A version readout alone cannot distinguish them. Do not apply 2.0.1 offsets to the community 2.0.2 build.
+
+## T7 and Twelve Edit
+
+Eleven Native 40 T7.dfu / 5,515,026 bytes / SHA-256 fae3ae90461e956759227681057cdf465ec1cac9d201d56dec6bcd154ae58908
+
+T7 preserves T6 amp positions and adds 12 factory rigs across c1–e4. See results/t7.md and results/t6-slots.csv. The tester reported the firmware ran. Confirm positions 34–40 and recall separately. Twelve Edit lives in editor/. Open the matching DFU locally to load the names and control profiles. The editor does not flash firmware.
 
 ## T6 update
 

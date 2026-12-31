@@ -1,0 +1,54 @@
+{
+  "name": "twelve-edit",
+  "version": "1.1.0-twelve.1",
+  "description": "Twelve Edit — Patch navigation, TFX capture and controls for Avid Eleven Rack (Java bridge transport)",
+  "author": "Charles Wardick <charles.wardick@gmail.com>",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "powershell.exe -NoProfile -File tools/build-twelve.ps1",
+    "pack": "npm run build"
+  },
+  "build": {
+    "appId": "com.gummibri.twelveedit",
+    "productName": "Twelve Edit",
+    "asarUnpack": [
+      "audio-helper.js",
+      "node_modules/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "license": "EULA.txt",
+      "include": "installer/custom-init.nsh"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "audio-helper.js",
+      "src/**/*",
+      "assets/**/*"
+    ],
+    "extraResources": [
+      "TwelveRackBridge.jar",
+      { "from": "vc_redist.x64.exe", "to": "vcredist-x64.dat" },
+      "LICENSE",
+      "NOTICE",
+      "UserManual.txt"
+    ]
+  },
+  "dependencies": {
+    "audify": "^1.10.1"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^26.15.7"
+  }
+}

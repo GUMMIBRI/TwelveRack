@@ -1,0 +1,20 @@
+Twelve Edit | Windows x64 | Preview 1
+Based on Eleven Edit by Charles Wardick, with thanks to Guillaume Schmid.
+
+Extract the whole ZIP into a writable folder before starting Twelve Edit.exe.
+The included Java runtime works within this folder. No install is needed.
+Open a local Eleven Rack 2.0.1 DFU matching the rack to browse amp names and control layouts. Opening the file does not install firmware. Stock 33 and T6/T7 40-slot layouts are supported. No firmware or Avid artwork is included.
+
+For optional thumbnails select Avid graphics and choose your own Eleven Rack Editor folder. Custom models can share an image with their control family.
+
+Live editing is experimental. The Windows Avid Eleven Rack MIDI driver is required. Back up rigs and turn down outputs before connecting. Close other MIDI editors. Choose Connect to rack only if the DFU matches your hardware. The editor cannot tell T6 and T7 apart over MIDI. Restart to change maps. Off on either the Cab or Mic selector bypasses the pair for the current rig. Test readback before saving changes.
+
+Source, support and credits
+https://github.com/GUMMIBRI/Twelve-Edit
+https://github.com/CharlesWardick/Eleven-Edit
+https://ko-fi.com/gummibri
+
+The original MIT license and NOTICE are in resources/app. Electron and Chromium notices are beside this file. The upstream audio passthrough helper is excluded. No USB driver is included.
+The runtime was made with jlink from Eclipse Temurin 25.0.5+8. See resources/app/assets-local/runtime/legal for license notices. Corresponding OpenJDK sources and build scripts
+https://github.com/adoptium/jdk25u/tree/7ec19fb1eda7e42498b7ee4ebde29f77aa961a1c
+https://github.com/adoptium/temurin-build/tree/1cf43d7a3e77886bfea7d550a902e151a87d724d
