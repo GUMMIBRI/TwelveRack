@@ -5,6 +5,7 @@ data = pathlib.Path(sys.argv[1]).read_bytes()
 sha = lambda buf: hashlib.sha256(buf).hexdigest()
 u32 = lambda buf, pos: struct.unpack_from("<I", buf, pos)[0]
 tag = {
+    "e5ab3be251c02f3aae12a3dae9e125b86b967ba2550864bced0955ec1f9a02c8": "T5",
     "6aedddeb98615c3312174559c19d384252c625408461ef1ab4d8ef53f7489473": "stock",
     "f6ce134f9d5919a6924617e63736720c944212bf9e0c2f3297aa215faa240bed": "T1",
     "7b34e27c135fe217b095402403bdd6336e8e06e6589123d99ad1382cfce0acc8": "T2",
@@ -58,13 +59,24 @@ if tag != "stock":
         mem[addr] = s[10][1][k+8:k+4104]
     body = b"".join(mem[0x8013ace0+j*4096] for j in range(13))
     rows = [body[i*1304:(i+1)*1304] for i in range(40)]
-    assert len(set(rows)) == {"T1":36, "T2":37, "T3":37, "T4":38}[tag]
-    assert rows[38:40] == [rows[19],rows[22]]
+    assert len(set(rows)) == {"T1":36, "T2":37, "T3":37, "T4":38, "T5":40}[tag]
+    if tag == "T5":
+        assert sha(rows[6])=="d55a51a13b951619f8ddc963f831b8dea5449a95ff297467d0b231b7844f633b"
+        assert sha(rows[3])=="9aa7bb84b1a9ec4fd5ac3065d7c552cf9ebc3b9ffeb09863b918dd664a6f5e21"
+        assert u32(rows[1],43*4)==u32(rows[1],49*4)
+        for i,(r,w) in enumerate(((1,37),(1,43),(2,37),(2,43))):
+            obj=u32(rows[r],w*4)
+            assert obj==0x80147ca0+8*i
+            vt,ptr=struct.unpack_from("<II",body,obj-0x8013ace0)
+            assert vt==0x808116f0 and ptr==(0x80136ce0,0x8014bce0)[i//2]+4*(i%2)
+            assert u32(rows[r],(w-1)*4)==2048
+    else:
+        assert rows[38:40] == [rows[19],rows[22]]
     if tag == "T4":
         assert sha(rows[37])=="d55a51a13b951619f8ddc963f831b8dea5449a95ff297467d0b231b7844f633b"
         assert struct.unpack_from("<II",rows[37],26*4)==(0x8029cae0,0x8029cad8)
         assert rows[37]!=rows[15]
-    else:
+    elif tag != "T5":
         assert rows[37]==rows[16]
     keys = []
     for i in range(40):
@@ -73,15 +85,16 @@ if tag != "stock":
         keys.append(key)
         if i >= 33:
             assert key.to_bytes(4,"big") == ("R4%02d" % (i+1)).encode()
-        if i == 0 or i >= 34:
+        if (i < 7 if tag=="T5" else i == 0 or i >= 34):
             dsp = u32(body, 52160+i*4)-0x8013ace0
             panel = u32(a, table+i*4)-0x48000
             assert 52640 <= dsp < len(body)
             assert body[dsp:body.index(b"\n",dsp)] == a[panel:a.index(0,panel)]
     assert len(set(keys)) == 40
-    print("37 record SHA-256",sha(rows[36]))
-    if tag in ("T2", "T3", "T4"):
-        assert rows[36] != rows[22]
+    pv=3 if tag=="T5" else 36
+    print(pv+1,"record SHA-256",sha(rows[pv]))
+    if tag in ("T2", "T3", "T4","T5"):
+        assert rows[pv] != rows[22]
         hashes = [
             "8172ddc6f0f4c6a4fe0b6aa054dd5a000807833740b3dc2d34950d5a403467e0",
             "6502f4d393f11b3e8974368d7b1d7984a0dd2e11b39152e661be267a84517c01",
@@ -89,16 +102,17 @@ if tag != "stock":
             "affd2c30f69b0a160624d18eb4f3c915d335b1018accd8b0a84371d4de7fa3e1",
         ]
         for i, w in enumerate((31,37,43,49)):
-            obj = u32(rows[36], w*4)
+            obj = u32(rows[pv], w*4)
             assert obj == 0x80147cc0+8*i
             vt, ptr = struct.unpack_from("<II", body, obj-0x8013ace0)
             assert vt == 0x808116f0
-            assert u32(rows[36], (w-1)*4) == 2048
+            assert u32(rows[pv], (w-1)*4) == 2048
             if tag == "T2":
                 lut = b"".join(mem[ptr+k*4096] for k in range(4))
                 assert sha(lut) == hashes[i]
             else:
                 base = (0x80134ce0,0x8014cce0)[i//2]
+                if tag=="T5":base=(0x80132ce0,0x80147ce0)[i//2]
                 assert ptr == base + 4*(i%2)
                 pair = b"".join(mem[base+k*4096] for k in range(4))
                 lut = b"".join(pair[j:j+4] for j in range(4*(i%2),16384,8))

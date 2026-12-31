@@ -148,7 +148,8 @@ def relocate(raw):
             z[i:i+4]=le((w&~(65535<<7))|((((ADDR+d)>>shift)&65535)<<7))
     assert sum(z[i:i+4]!=txt[i:i+4] for i in range(0,len(txt),4))==60
     raw[k:k+len(z)]=z
-def rigs(raw,labels):
+def rigs(raw,labels,positions=(0,33,34,35,36,37,38,39)):
+    assert len(positions)==len(set(positions))==8 and all(0<=i<40 for i in positions)
     both=[]
     for seg,tab,shift in [(s,0x802bb744,0),(t,0x8034550c,s[8][2]+4)]:
         data=[]
@@ -157,7 +158,7 @@ def rigs(raw,labels):
             n=4+4*at(b,off)
             z=b[off:off+n]
             if i<8:
-                slot=0 if i==0 else 32+i
+                slot=positions[i]
                 z=bytearray(factory.dry(z,8))
                 z[12:40]=(f'{slot+1:02d} '+labels[slot]).encode().ljust(28,b'\0')
                 group=next(g for g in factory.blocks(bytes(b[off:off+n])) if b'sld6' in g)

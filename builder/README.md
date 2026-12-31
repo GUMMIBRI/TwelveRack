@@ -34,6 +34,20 @@ Stop on the first error. The first Python script makes a temporary TI object and
 - [Model builder](build.py), [panel](panel.py) and [accessors](accessors/registration.py) implement the 40-position experiment.
 - [T2](t2.py) imports four nonlinear curves for the hybrid. [T3](t3.py) interleaves their sampled data and verifies the exact read sequence.
 - [T4](t4.py) adds the complete M-2 Lead Cap Mod row and checks that the other 39 records remain unchanged.
+- [T5](t5.py) keeps all seven tests within the first seven positions. It requires T4 and the separate offline measurement below.
 - [Verification](verify.py) checks the serialized firmware, cabinet redirects, factory records, and selected TI instructions. [Recall checks](recall.py) exercise the field encoding in memory.
 
 The tests do not model a full boot, a real USB transaction or audio processing. Retain the original inputs. Do not submit them or output images in issues or pull requests.
+
+## T5 offline measurement
+
+Build [probe.cpp](probe.cpp) as `out/probe.exe` with a local NeuralAmpModelerCore build on Windows x64. Use C++20, float samples, and matching compile flags on both sides of the interface. The tested build used MSVC with /O2 /MT /EHsc, NAM_ENABLE_A2_FAST, NAM_SAMPLE_FLOAT, NOMINMAX, WIN32_LEAN_AND_MEAN and NDEBUG. Include the core root and its Eigen and nlohmann headers. Link the corresponding core and wavenet object files. The helper renders a mono raw float test vector into a second raw file. It never opens a sound card.
+
+Set `RACK_VH4` to your local VH4_MudKiller.nam. The builder checks the exact input and output hashes. This earlier WaveNet file has no rate field. We assumed 48 kHz and left the original file untouched. After reproducing T4, run the following from the repository root with the same Python environment.
+
+```powershell
+& $py builder/t5.py
+& $py read_11r.py 'out/Eleven Native 40 T5.dfu'
+```
+
+[vhfit.py](vhfit.py) measures 22 levels at three frequencies and fits normalized compression with a saturating function. It tests the remaining alternating levels before blending the shape into two existing rack transfer curves. The result is a static experiment. The driver, benchmark helper, model weights and firmware are excluded from the repository. See the [T5 guide](../results/t5.md) for slot changes and tradeoffs.

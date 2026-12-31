@@ -50,8 +50,11 @@ def validate(img,labels,experiment=None):
         return raw[:raw.index(0)].decode('ascii').split('\n')[0]
     rows=[];keys=[]
     additions=experiment.get('extra_models',{}) if experiment else {}
+    order=(experiment or {}).get('order',tuple(range(40)))
+    assert sorted(order)==list(range(40))
+    factory_order=(experiment or {}).get('rig_positions',(0,33,34,35,36,37,38,39))
     assert at(seg[8][1],OLD_NAMES)==mem[NAMES]
-    assert seg[8][1][OLD_NAMES+4:OLD_NAMES+132]==s[8][1][OLD_NAMES+4:OLD_NAMES+132]
+    assert seg[8][1][OLD_NAMES:OLD_NAMES+132]==body[NAMES-ADDR:NAMES-ADDR+132]
     for i,label in enumerate(labels):
         k=mem[IDS+8*i]
         assert mem[IDS+8*i+4]==i and k==KEYS[i]
@@ -60,19 +63,23 @@ def validate(img,labels,experiment=None):
             pos=at(ctrl,at(ctrl,offset)-panel.BASE+i*4)-panel.BASE
             assert ctrl[pos:ctrl.index(0,pos)].decode()==label
         name=lookup(mem[NAMES+4*i])
-        if i in TEST:assert name==label
-        else:assert mem[NAMES+4*i]==at(s[8][1],OLD_NAMES+(i%33)*4)
+        source_index=order[i]
+        if source_index in TEST:assert name==label==TEST[source_index]
+        else:
+            assert mem[NAMES+4*i]==at(s[8][1],OLD_NAMES+(source_index%33)*4)
+            assert label==panel.names(a)[source_index%33]
         sound=body[i*1304:(i+1)*1304]
-        tp='HeadRush candidate' if i in DONORS else ('Stock comparison '+str(CONTROL[i]+1) if i in CONTROL else 'Stock')
-        if experiment and i==36:tp='PV51 II Lead first four curves on RB Red'
-        if i in additions:tp=additions[i]
+        tp='HeadRush candidate' if source_index in DONORS else ('Stock comparison '+str(CONTROL[source_index]+1) if source_index in CONTROL else 'Stock')
+        if experiment and source_index==36:tp='PV51 II Lead first four curves on RB Red'
+        if source_index in additions:tp=additions[source_index]
         rows.append([i+1,label,name,tp,hex(k),sha(sound)])
     distinct=37+len(additions) if experiment else 36
     assert len(set(keys))==40 and len({x[-1] for x in rows})==distinct
     for dest,src in CONTROL.items():
-        if dest not in additions and (not experiment or dest!=36):assert rows[dest][-1]==rows[src][-1]
+        if dest not in additions and (not experiment or dest!=36):assert rows[order.index(dest)][-1]==rows[order.index(src)][-1]
     actual=np.frombuffer(body[:52160],'<u4').reshape(40,326)
     if experiment:experiment['check'](actual,body,ram,seg)
+    actual=actual[np.argsort(order)]
     live,ptr,u,refs=load()
     assert np.array_equal(actual[1:33],live[1:]) and np.array_equal(actual[33],live[0])
     for idx,model in DONORS.items():
@@ -103,7 +110,7 @@ def validate(img,labels,experiment=None):
             val=lambda item,name:struct.unpack_from('>I',blob,item[name])[0]
             row=keys.index(val(amp,b'sld6'))
             if i<8:
-                assert row==([0]+list(range(33,40)))[i]
+                assert row==factory_order[i]
                 assert val(amp,b'sldJ')==1 and val(amp,b'sld5')==0
                 assert all(val(item,b'bypa')==1 for item in g if b'bypa' in item)
                 assert blob[12:40].rstrip(b'\0').decode()==f'{row+1:02d} '+labels[row]

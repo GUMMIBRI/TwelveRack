@@ -5,13 +5,19 @@ Independent firmware research for the **Avid Eleven Rack**. We're testing whethe
 [Engineering handoff](llms.txt) · [Offline builder](builder/README.md) · [USB uploader](uploader/README.md) · [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)
 
 > [!WARNING]
-> **Experimental.** [One T3 USB transfer](results/t3-usb.md) completed and the rack returned to normal USB mode. A tester found and played **800 TS Mod** at position 01 on T3. Positions above 33, preset recall and recovery still need confirmation. An incorrect firmware write can prevent startup. The repository contains no firmware downloads.
+> **Experimental.** [One T3 USB transfer](results/t3-usb.md) completed and the rack returned to normal USB mode. A tester found and played **800 TS Mod** at position 01 on T3. T5 also completed a USB transfer and returned in normal mode. T5 audio, positions above 33, preset recall and recovery still need confirmation. An incorrect firmware write can prevent startup. The repository contains no firmware downloads.
 
-## What we have so far
+## T5 · Seven amps at the front
+
+On T3 the tester heard 800 TS Mod and found DC Bass at the end of the menu. The 40 records in a file do not prove all 40 can be selected on the rack. T5 puts the seven tests together in the original range. **Powerball X at 02** distinguishes T5 from T3. The experimental VH4 Mud X at 03 uses a static compression fit. No NAM runtime is installed.
+
+[First seven amps and tradeoffs](results/t5.md) · [Slot map](results/t5-slots.csv) · [Offline results](results/t5-checks.json)
+
+## Earlier builds · T1 through T4
 
 | Position | What to compare | Why it matters |
 | --- | --- | --- |
-| 01 and 34 | 800 TS Mod and the displaced Tweed Lux | The first model changes while the original clean amp stays available. |
+| 01 and 34 | 800 TS Mod and the displaced Tweed Lux | The first model changes while the original clean amp moves to an unconfirmed position. |
 | 35 and 36 | 800 50W and Tread Raw | Two more HeadRush donor rows have been adapted to Eleven Rack data structures. |
 | 37 and 23 | 5150 II X and stock RB-01b Red | T2 through T4 use four PV51 II Lead curves in the existing Red circuit. Two donor stages are omitted. This is an experimental hybrid. |
 | 40 and 23 | RB Red A/B and stock RB-01b Red | The two records match exactly. This tests whether the last position selects the expected model. |
@@ -30,7 +36,7 @@ With Python 3, run the read-only checker on a local file. It needs no packages o
 python read_11r.py "your-file.dfu"
 ```
 
-It recognizes the exact stock 2.0.1, T1 through T4 hashes documented in [llms.txt](llms.txt). It checks the controller, DSP sections and menu labels. For the experimental images it also compares the amp records and keys. Unknown files stop before model offsets are applied. The [T1](results/t1-checks.json) and [T2](results/t2-checks.json) reports include additional simulations from the build process.
+It recognizes the exact stock 2.0.1, T1 through T5 hashes documented in [llms.txt](llms.txt). It checks the controller, DSP sections and menu labels. For the experimental images it also compares the amp records and keys. Unknown files stop before model offsets are applied. The [T1](results/t1-checks.json) and [T2](results/t2-checks.json) reports include additional simulations from the build process.
 
 ## Where a second pair of eyes would help
 
@@ -42,6 +48,6 @@ Please share a file hash and a minimal reproduction in issues. Leave firmware, d
 
 ## Related work
 
-Thanks to the [Eleven Rack community project](https://github.com/kdbo/elevenrack-community) for its public work on user IRs and [stock restoration](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md). Its restore utility leaves a running 2.0.1 alone. All four experiments also advertise 2.0.1, so that utility cannot be assumed to roll them back.
+Thanks to the [Eleven Rack community project](https://github.com/kdbo/elevenrack-community) for its public work on user IRs and [stock restoration](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md). Its restore utility leaves a running 2.0.1 alone. All five experiments also advertise 2.0.1, so that utility cannot be assumed to roll them back.
 
 Twelve Rack is independent of Avid, HeadRush, M-Audio and the community project. All product names belong to their respective owners.

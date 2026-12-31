@@ -26,7 +26,7 @@ def build_compact():
     rigs(raw,labels)
     return frame(raw,ctrl),labels,changes,extra,ref,curves
 
-def compact_check(actual,body,ram,seg):
+def compact_check(actual,body,ram,seg,starts=STARTS,position=36):
     text=seg[9][1]
     off=0x80796b80-seg[9][0]
     assert sha(text[off:off+0x240])=='e4811b65dba53cce435a7f393cd01360ea19ec50ddc86ca5c1ab084a9669e60e'
@@ -35,11 +35,11 @@ def compact_check(actual,body,ram,seg):
     app=source('Pedalboard')
     seen=set()
     for i,j in enumerate(IDX[:4]):
-        row=actual[36]
+        row=actual[position]
         size=int(row[j-1])
         assert size==2048 and int(row[j])==OBJ+8*i
         v,p=struct.unpack_from('<II',body,OBJ-ADDR+8*i)
-        assert v==VFT and p==stock[STARTS[i//2]][0]+4*(i%2)
+        assert v==VFT and p==stock[starts[i//2]][0]+4*(i%2)
         for x in range(0,4096,4096//size):
             q=p+4*x
             assert q not in seen
@@ -47,7 +47,7 @@ def compact_check(actual,body,ram,seg):
             page=ADDR+((q-ADDR)//4096)*4096
             assert at(ram[page],q-page)==at(app,0x3308000+i*16384+4*x)
     assert len(seen)==8192
-    assert seen=={stock[start][0]+4*i for start in STARTS for i in range(4096)}
+    assert seen=={stock[start][0]+4*i for start in starts for i in range(4096)}
 
 def run():
     with patch.dict(TEST,{36:'5150 II X'}):
