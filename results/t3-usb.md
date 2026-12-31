@@ -1,6 +1,6 @@
 # T3 USB test on one Eleven Rack
 
-**Result** — the Windows uploader completed the transfer and the device returned in normal USB mode. Amp selection, audio and hardware preset recall remain unverified. No recovery was attempted.
+**Result** — the Windows uploader completed the transfer and the device returned in normal USB mode. The tester located and played 800 TS Mod at 01. This confirms an audible model in the replacement slot. It does not verify the extra positions or exact tonal equivalence. No recovery was attempted.
 
 | Check | Result |
 | --- | --- |
@@ -12,7 +12,7 @@
 | Payload | 5,515,008 bytes, excluding the 18-byte file suffix |
 | Completion | Final empty block and status checks completed. Normal USB mode returned about 10.5 seconds after the last data acknowledgement. |
 | Independent second descriptor read | 0DBA:B011, revision 0x2001, advertised transfer size 1,032 bytes |
-| Physical confirmation of T3 contents | Pending |
+| Physical confirmation of T3 contents | Position 01 confirmed by tester. Higher positions and preset recall pending |
 
 The test used a local one-shot harness with the same [transport](../uploader/Transfer.cs) and [image checks](../uploader/Rack.cs) as the GUI. The harness restricted the transfer to this T3 hash and a single local port. The GUI was compiled separately. No serial number, computer path, raw log or device dump is published.
 

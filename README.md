@@ -2,10 +2,10 @@
 
 Independent firmware research for the **Avid Eleven Rack**. We're testing whether the rack's Amp Type menu can grow from 33 to 40 positions and whether newer amp models can run on its original processors.
 
-[Engineering handoff](llms.txt) Â· [Offline builder](builder/README.md) Â· [USB uploader](uploader/README.md) Â· [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)
+[Engineering handoff](llms.txt) · [Offline builder](builder/README.md) · [USB uploader](uploader/README.md) · [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)
 
 > [!WARNING]
-> **Experimental.** [One T3 USB transfer](results/t3-usb.md) completed and the rack returned to normal USB mode. Physical amp selection, audio, preset recall and recovery are still unverified. An incorrect firmware write can prevent startup. The repository contains no firmware downloads.
+> **Experimental.** [One T3 USB transfer](results/t3-usb.md) completed and the rack returned to normal USB mode. A tester found and played **800 TS Mod** at position 01 on T3. Positions above 33, preset recall and recovery still need confirmation. An incorrect firmware write can prevent startup. The repository contains no firmware downloads.
 
 ## What we have so far
 
@@ -13,12 +13,14 @@ Independent firmware research for the **Avid Eleven Rack**. We're testing whethe
 | --- | --- | --- |
 | 01 and 34 | 800 TS Mod and the displaced Tweed Lux | The first model changes while the original clean amp stays available. |
 | 35 and 36 | 800 50W and Tread Raw | Two more HeadRush donor rows have been adapted to Eleven Rack data structures. |
-| 37 and 23 | 5150 II X and stock RB-01b Red | T2 and T3 use four PV51 II Lead curves in the existing Red circuit. Two donor stages are omitted. This is an experimental hybrid. |
+| 37 and 23 | 5150 II X and stock RB-01b Red | T2 through T4 use four PV51 II Lead curves in the existing Red circuit. Two donor stages are omitted. This is an experimental hybrid. |
 | 40 and 23 | RB Red A/B and stock RB-01b Red | The two records match exactly. This tests whether the last position selects the expected model. |
 
-**T1** has [36 distinct records](results/t1-slots.csv) across 40 positions. **T2** has 37. T2 reuses storage from 29 of 32 responses in the 1Ã—15 OpenBack cabinet. Those positions share three remaining responses. All 15 cabinet choices remain and no effect types were removed. Neither image includes NAM.
+**T1** has [36 distinct records](results/t1-slots.csv) across 40 positions. **T2** has 37. T2 reuses storage from 29 of 32 responses in the 1×15 OpenBack cabinet. Those positions share three remaining responses. All 15 cabinet choices remain and no effect types were removed. Neither image includes NAM.
 
-**T3** keeps the same [40 positions](results/t3-slots.csv) and recovers 32 KiB by interleaving pairs of curves. All 8,192 words sampled by the traced loops match T2. This restores eight more 1Ã—15 responses. The [offline checks](results/t3-checks.json) include 8,320 rig serialization tests across both DSP copies. Those tests don't exercise physical preset recall.
+**T3** keeps the same [40 positions](results/t3-slots.csv) and recovers 32 KiB by interleaving pairs of curves. All 8,192 words sampled by the traced loops match T2. This restores eight more 1×15 responses. The [offline checks](results/t3-checks.json) include 8,320 rig serialization tests across both DSP copies. Those tests don't exercise physical preset recall.
+
+**T4** adds [M2 Cap Mod at 38](results/t4-slots.csv). Its 38 distinct model records include all 33 originals, four complete donor rows and one four-stage hybrid. Compare 38 with M-2 Lead at 16. [Offline verification](results/t4-checks.json) passed. T4 has not been installed on the test rack.
 
 ## Inspect your own file
 
@@ -28,7 +30,7 @@ With Python 3, run the read-only checker on a local file. It needs no packages o
 python read_11r.py "your-file.dfu"
 ```
 
-It recognizes the exact stock 2.0.1, T1, T2 and T3 hashes documented in [llms.txt](llms.txt). It checks the controller, DSP sections and menu labels. For the experimental images it also compares the amp records and keys. Unknown files stop before model offsets are applied. The [T1](results/t1-checks.json) and [T2](results/t2-checks.json) reports include additional simulations from the build process.
+It recognizes the exact stock 2.0.1, T1 through T4 hashes documented in [llms.txt](llms.txt). It checks the controller, DSP sections and menu labels. For the experimental images it also compares the amp records and keys. Unknown files stop before model offsets are applied. The [T1](results/t1-checks.json) and [T2](results/t2-checks.json) reports include additional simulations from the build process.
 
 ## Where a second pair of eyes would help
 
@@ -40,6 +42,6 @@ Please share a file hash and a minimal reproduction in issues. Leave firmware, d
 
 ## Related work
 
-Thanks to the [Eleven Rack community project](https://github.com/kdbo/elevenrack-community) for its public work on user IRs and [stock restoration](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md). Its restore utility leaves a running 2.0.1 alone. All three experiments also advertise 2.0.1, so that utility cannot be assumed to roll them back.
+Thanks to the [Eleven Rack community project](https://github.com/kdbo/elevenrack-community) for its public work on user IRs and [stock restoration](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md). Its restore utility leaves a running 2.0.1 alone. All four experiments also advertise 2.0.1, so that utility cannot be assumed to roll them back.
 
 Twelve Rack is independent of Avid, HeadRush, M-Audio and the community project. All product names belong to their respective owners.

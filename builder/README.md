@@ -21,17 +21,19 @@ $py = '.\.venv\Scripts\python.exe'
 & $py builder/verify.py
 & $py builder/t2.py
 & $py builder/t3.py
+& $py builder/t4.py
 & $py builder/recall.py
 & $py read_11r.py 'out/Eleven Native 40 T3.dfu'
 ```
 
-Stop on the first error. The first Python script makes a temporary TI object and disassembles the owner's DSP1 text locally. The next three entry points create T1, T2 and T3 respectively and compare SHA-256 with the reference builds before writing. The last two check the rig fields and the serialized T3 image. Existing DFU outputs must already match. Generated images, disassembly, reports and intermediate objects stay in the ignored `out` folder.
+Stop on the first error. The first Python script makes a temporary TI object and disassembles the owner's DSP1 text locally. The next four entry points create T1, T2, T3 and T4 respectively and compare SHA-256 with the reference builds before writing. The last two check the rig fields and the serialized T3 image. Existing DFU outputs must already match. Generated images, disassembly, reports and intermediate objects stay in the ignored `out` folder.
 
 ## Read the code
 
 - [Constructor trace](constructor.py) and [stage mapping](curves.py) recover the initialized rows and translate address spaces.
 - [Model builder](build.py), [panel](panel.py) and [accessors](accessors/registration.py) implement the 40-position experiment.
 - [T2](t2.py) imports four nonlinear curves for the hybrid. [T3](t3.py) interleaves their sampled data and verifies the exact read sequence.
+- [T4](t4.py) adds the complete M-2 Lead Cap Mod row and checks that the other 39 records remain unchanged.
 - [Verification](verify.py) checks the serialized firmware, cabinet redirects, factory records, and selected TI instructions. [Recall checks](recall.py) exercise the field encoding in memory.
 
 The tests do not model a full boot, a real USB transaction or audio processing. Retain the original inputs. Do not submit them or output images in issues or pull requests.

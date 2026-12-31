@@ -1,6 +1,6 @@
 # Eleven Rack custom firmware | Native 40 engineering handoff
 
-> Target Avid Eleven Rack, Expansion Pack firmware 2.0.1. T3 has 40 Amp Type positions and 37 distinct model records. One hardware transfer completed and the rack returned to normal USB mode. Front-panel selection, audio, rig recall and recovery remain unverified.
+> Target Avid Eleven Rack, Expansion Pack firmware 2.0.1. T3 has 40 Amp Type positions and 37 distinct model records. One hardware transfer completed and the rack returned to normal USB mode. The tester found and played 800 TS Mod at position 01 on T3. Higher positions, rig recall and recovery remain unverified. T4 is an offline candidate.
 
 ## Start here
 
@@ -27,7 +27,16 @@ SHA-256 of complete files
 - HeadRush Pedalboard 2.7 application after extraction, not the update archive
   8f89943c66820fb68a363895e983e035755af3290333e1e3f41821b488af4856
 
-T1, T2 and T3 use stock 2.0.1 as the base. All four report revision 0x2001 in the DFU suffix. A version readout alone cannot distinguish them. Do not apply 2.0.1 offsets to the community 2.0.2 build.
+T1 through T4 use stock 2.0.1 as the base. All five report revision 0x2001 in the DFU suffix. A version readout alone cannot distinguish them. Do not apply 2.0.1 offsets to the community 2.0.2 build.
+
+## T4 update
+
+Eleven Native 40 T4.dfu / 5,515,026 bytes / offline only
+SHA-256 f599b451ab07e2a53efdef4d2c361c887da602780a7c9ad9a52386c9487237bf
+
+Position 38 replaces the SL OD comparison with M2 Cap Mod. The original SL100 Drive remains at 17. Compare 38 with M-2 Lead at 16. All 39 other model records, the DSP1 code and the cab allocation match T3. Two duplicate comparison records remain at 39 and 40.
+
+Pedalboard row 38 uses selector pair 8 and 27, also present in stock row 15. Its stage pointers already have rack equivalents. The missing control references are now mapped using both data identity and initialization code. Word 26 uses HeadRush 0x033e4ce8, input object 0x033e46c8 and seven pairs at 0x02bb7d40. The matching rack data at 0x806fdb68 is bound to object 0x8029b9a8 and becomes reference 0x8029cae0. Word 27 uses 0x033e4cf0, input object 0x033e3d48 and eleven levels at 0x02bb7290. Three rack arrays match those levels. The one at 0x806feef0 is bound to 0x8029b8e8 and becomes reference 0x8029cad8. The eleven axis positions match at 0x016331d8 and 0x806ff260. Check the paired calls at 0x8072f418 and 0x8072f434 to 0x807a71e0. The numerical evidence supports an offline translation. Control response and sound still require a hardware test.
 
 ## T3 update
 
@@ -65,7 +74,7 @@ Old rigs referring to the original first key now select 800 TS Mod. Choose 34 fo
 
 ## Reproduce the offline readback
 
-Save the following block as read_11r.py. Run python read_11r.py "your-file.dfu" with Python 3 and assertions enabled. The reader uses only the standard library, makes no writes, and never opens USB. It intentionally restricts the model inspection to the four known 2.0.1 images. A new hash needs a fresh comparison.
+Save the following block as read_11r.py. Run python read_11r.py "your-file.dfu" with Python 3 and assertions enabled. The reader uses only the standard library, makes no writes, and never opens USB. It intentionally restricts the model inspection to the five known 2.0.1 images. A new hash needs a fresh comparison.
 
 ~~~python
 import hashlib, pathlib, struct, sys, zlib
@@ -79,6 +88,7 @@ tag = {
     "f6ce134f9d5919a6924617e63736720c944212bf9e0c2f3297aa215faa240bed": "T1",
     "7b34e27c135fe217b095402403bdd6336e8e06e6589123d99ad1382cfce0acc8": "T2",
     "3eae8d735d9391281ed7d60cb153e5c50b682cea017bc6f82b8a6e9ad2f82502": "T3",
+    "f599b451ab07e2a53efdef4d2c361c887da602780a7c9ad9a52386c9487237bf": "T4",
 }.get(sha(data))
 print(tag, sha(data))
 if not tag:
@@ -127,8 +137,14 @@ if tag != "stock":
         mem[addr] = s[10][1][k+8:k+4104]
     body = b"".join(mem[0x8013ace0+j*4096] for j in range(13))
     rows = [body[i*1304:(i+1)*1304] for i in range(40)]
-    assert len(set(rows)) == (36 if tag == "T1" else 37)
-    assert rows[37:40] == [rows[16],rows[19],rows[22]]
+    assert len(set(rows)) == {"T1":36, "T2":37, "T3":37, "T4":38}[tag]
+    assert rows[38:40] == [rows[19],rows[22]]
+    if tag == "T4":
+        assert sha(rows[37])=="d55a51a13b951619f8ddc963f831b8dea5449a95ff297467d0b231b7844f633b"
+        assert struct.unpack_from("<II",rows[37],26*4)==(0x8029cae0,0x8029cad8)
+        assert rows[37]!=rows[15]
+    else:
+        assert rows[37]==rows[16]
     keys = []
     for i in range(40):
         key, index = struct.unpack_from("<II", body, 52320+i*8)
@@ -143,7 +159,7 @@ if tag != "stock":
             assert body[dsp:body.index(b"\n",dsp)] == a[panel:a.index(0,panel)]
     assert len(set(keys)) == 40
     print("37 record SHA-256",sha(rows[36]))
-    if tag in ("T2", "T3"):
+    if tag in ("T2", "T3", "T4"):
         assert rows[36] != rows[22]
         hashes = [
             "8172ddc6f0f4c6a4fe0b6aa054dd5a000807833740b3dc2d34950d5a403467e0",
@@ -218,9 +234,9 @@ Observed on one rack with the Avid Windows driver 1.1.12: VID 0x0dba, PID 0xb011
 
 The lab uploader is an independent Windows implementation. The community restore executable remains unchanged. The lab picker accepts structurally compatible Eleven Rack DFUs. It validates the target suffix, contiguous records, controller length, section boundaries and CRCs. It does not validate the behavior of arbitrary code. The 18-byte file suffix is excluded from the simulated transfer. File record size and negotiated USB block size are separate.
 
-Offline simulations exercised 1,024 and 1,032-byte transfers of stock, T1, T2, T3 and the community 2.0.2 image. Tests included moved ports, short replies, unexpected state, busy timeouts, status errors, disconnects, uncertain completion and corrupted input. The simulated device shares assumptions with the uploader. It cannot establish that the rack will accept the transfer.
+Offline simulations exercised 1,024 and 1,032-byte transfers of stock, T1, T2, T3, T4 and the community 2.0.2 image. Tests included moved ports, short replies, unexpected state, busy timeouts, status errors, disconnects, uncertain completion and corrupted input. The simulated device shares assumptions with the uploader. It cannot establish that the rack will accept the transfer.
 
-The community restore notes say the utility leaves a running 2.0.1 alone. T1, T2 and T3 also advertise 2.0.1. Keep this limitation visible when discussing rollback. The lab uploader has a separate hash-pinned stock path for same-version restoration and for a rack already in update mode. Neither path has been exercised on hardware. If USB disappears entirely, neither path has demonstrated recovery. Preserve rigs and IRs separately. Do not assume a settings reset reinstalls firmware.
+The community restore notes say the utility leaves a running 2.0.1 alone. T1 through T4 also advertise 2.0.1. Keep this limitation visible when discussing rollback. The lab uploader has a separate hash-pinned stock path for same-version restoration and for a rack already in update mode. Neither path has been exercised on hardware. If USB disappears entirely, neither path has demonstrated recovery. Preserve rigs and IRs separately. Do not assume a settings reset reinstalls firmware.
 
 ## Suggested test record
 

@@ -52,6 +52,6 @@ def exercise(image):
                 mirrored_directories=2,rigs_per_directory=104,keys_per_rig=40,
                 passed_serialization_checks=checks,device_recall_tested=False)
 if __name__=='__main__':
-    for tag in ['T1','T2','T3']:
+    for tag in ['T1','T2','T3','T4']:
         path=OUT/f'Eleven Native 40 {tag}.dfu'
         if path.exists():print(tag,exercise(path.read_bytes()))

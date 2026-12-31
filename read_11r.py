@@ -9,6 +9,7 @@ tag = {
     "f6ce134f9d5919a6924617e63736720c944212bf9e0c2f3297aa215faa240bed": "T1",
     "7b34e27c135fe217b095402403bdd6336e8e06e6589123d99ad1382cfce0acc8": "T2",
     "3eae8d735d9391281ed7d60cb153e5c50b682cea017bc6f82b8a6e9ad2f82502": "T3",
+    "f599b451ab07e2a53efdef4d2c361c887da602780a7c9ad9a52386c9487237bf": "T4",
 }.get(sha(data))
 print(tag, sha(data))
 if not tag:
@@ -57,8 +58,14 @@ if tag != "stock":
         mem[addr] = s[10][1][k+8:k+4104]
     body = b"".join(mem[0x8013ace0+j*4096] for j in range(13))
     rows = [body[i*1304:(i+1)*1304] for i in range(40)]
-    assert len(set(rows)) == (36 if tag == "T1" else 37)
-    assert rows[37:40] == [rows[16],rows[19],rows[22]]
+    assert len(set(rows)) == {"T1":36, "T2":37, "T3":37, "T4":38}[tag]
+    assert rows[38:40] == [rows[19],rows[22]]
+    if tag == "T4":
+        assert sha(rows[37])=="d55a51a13b951619f8ddc963f831b8dea5449a95ff297467d0b231b7844f633b"
+        assert struct.unpack_from("<II",rows[37],26*4)==(0x8029cae0,0x8029cad8)
+        assert rows[37]!=rows[15]
+    else:
+        assert rows[37]==rows[16]
     keys = []
     for i in range(40):
         key, index = struct.unpack_from("<II", body, 52320+i*8)
@@ -73,7 +80,7 @@ if tag != "stock":
             assert body[dsp:body.index(b"\n",dsp)] == a[panel:a.index(0,panel)]
     assert len(set(keys)) == 40
     print("37 record SHA-256",sha(rows[36]))
-    if tag in ("T2", "T3"):
+    if tag in ("T2", "T3", "T4"):
         assert rows[36] != rows[22]
         hashes = [
             "8172ddc6f0f4c6a4fe0b6aa054dd5a000807833740b3dc2d34950d5a403467e0",

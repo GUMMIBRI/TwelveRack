@@ -49,6 +49,7 @@ def validate(img,labels,experiment=None):
             raw=seg[8][1][p-seg[8][0]:]
         return raw[:raw.index(0)].decode('ascii').split('\n')[0]
     rows=[];keys=[]
+    additions=experiment.get('extra_models',{}) if experiment else {}
     assert at(seg[8][1],OLD_NAMES)==mem[NAMES]
     assert seg[8][1][OLD_NAMES+4:OLD_NAMES+132]==s[8][1][OLD_NAMES+4:OLD_NAMES+132]
     for i,label in enumerate(labels):
@@ -64,11 +65,12 @@ def validate(img,labels,experiment=None):
         sound=body[i*1304:(i+1)*1304]
         tp='HeadRush candidate' if i in DONORS else ('Stock comparison '+str(CONTROL[i]+1) if i in CONTROL else 'Stock')
         if experiment and i==36:tp='PV51 II Lead first four curves on RB Red'
+        if i in additions:tp=additions[i]
         rows.append([i+1,label,name,tp,hex(k),sha(sound)])
-    distinct=37 if experiment else 36
+    distinct=37+len(additions) if experiment else 36
     assert len(set(keys))==40 and len({x[-1] for x in rows})==distinct
     for dest,src in CONTROL.items():
-        if not experiment or dest!=36:assert rows[dest][-1]==rows[src][-1]
+        if dest not in additions and (not experiment or dest!=36):assert rows[dest][-1]==rows[src][-1]
     actual=np.frombuffer(body[:52160],'<u4').reshape(40,326)
     if experiment:experiment['check'](actual,body,ram,seg)
     live,ptr,u,refs=load()
