@@ -5,90 +5,166 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Reflection;
+[assembly: AssemblyTitle("Twelve Rack Flasher")]
+[assembly: AssemblyProduct("Twelve Rack")]
+[assembly: AssemblyVersion("1.0.0.0")]
 namespace Eleven {
 internal sealed class Window : Form {
     [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
-    readonly Color bg=Color.FromArgb(21,25,30),panel=Color.FromArgb(35,42,49),light=Color.FromArgb(225,232,237),orange=Color.FromArgb(253,171,83);
-    Label device,file,stock,msg;
-    Button browse,refresh,install,rescue,test;
+    static readonly Color bg=Color.FromArgb(17,21,26),panel=Color.FromArgb(30,37,44),
+        light=Color.FromArgb(241,245,248),muted=Color.FromArgb(180,194,205),
+        orange=Color.FromArgb(255,182,94),mint=Color.FromArgb(111,226,198),
+        secondary=Color.FromArgb(53,65,76),red=Color.FromArgb(255,148,141);
+    readonly string home=AppDomain.CurrentDomain.BaseDirectory;
+    readonly StringBuilder log=new StringBuilder();
+    readonly bool offline;
+    Label device,driver,file,details,stock,origin,msg,percent;
+    Button browse,refresh,install,rescue,test,history;
     ProgressBar progress;
-    RichTextBox log;
     Info info;
-    Image chosen;
-    bool busy,backup,failure;
-    StreamWriter journal;
-    string home=AppDomain.CurrentDomain.BaseDirectory;
-    Label Write(string s,int x,int y,int w,int h,float size,Color fg){
-        var l=new Label{Text=s,Left=x,Top=y,Width=w,Height=h,Font=new Font("Segoe UI",size,FontStyle.Regular),ForeColor=fg,AutoEllipsis=true,UseMnemonic=false};
+    Image chosen,backup;
+    bool busy,failure,fileError;
+    sealed class ActionButton:Button {
+        protected override void OnPaint(PaintEventArgs e){
+            if(Enabled){base.OnPaint(e);return;}
+            e.Graphics.Clear(panel);
+            TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Color.FromArgb(155,173,188),
+                TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
+        }
+    }
+    Label TextAt(string s,int x,int y,int w,int h,float size,Color fg,Color fill,bool bold){
+        var l=new Label{Text=s,Bounds=new Rectangle(x,y,w,h),Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),
+            ForeColor=fg,BackColor=fill,AutoEllipsis=true,UseMnemonic=false,TextAlign=ContentAlignment.MiddleLeft};
         Controls.Add(l);return l;
     }
     Button Btn(string s,int x,int y,int w,bool primary,EventHandler handler){
-        var t=new Button{Text=s,Left=x,Top=y,Width=w,Height=39,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,
-            BackColor=primary?orange:panel,ForeColor=primary?bg:light,Font=new Font("Segoe UI",10,FontStyle.Bold)};
+        var t=new ActionButton{Text=s,Left=x,Top=y,Width=w,Height=40,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,
+            BackColor=primary?orange:secondary,ForeColor=primary?bg:light,Font=new Font("Segoe UI",10,FontStyle.Bold)};
         t.FlatAppearance.BorderSize=0;t.Click+=handler;Controls.Add(t);return t;
     }
+    Panel Row(int y,string title,out Label main,out Label desc){
+        var row=new Panel{Bounds=new Rectangle(24,y,718,74),BackColor=panel};
+        Controls.Add(row);
+        row.Controls.Add(TextAt(title,18,6,136,62,9,orange,panel,true));
+        row.Controls.Add(main=TextAt("",157,10,353,27,11,light,panel,true));
+        row.Controls.Add(desc=TextAt("",157,37,353,25,9.25f,muted,panel,false));
+        return row;
+    }
+    static string VersionLabel(int v){
+        return v==0x2001?"2.0.1":"revision "+v.ToString("X4");
+    }
+    void Log(string s){log.AppendLine(DateTime.Now.ToString("HH:mm:ss")+"   "+s);}
+    void Status(string s,int n,Color color){
+        msg.Text=s;msg.ForeColor=color;
+        progress.Value=n;percent.Text=n+"%";Log(s);
+    }
+    bool RecoveryOnly { get { return failure || (info!=null && info.Boot); } }
+    bool CanWrite(Image img) {
+        return !busy && !offline && info!=null && img!=null && backup!=null &&
+            (!RecoveryOnly || img.Hash==Image.Stock);
+    }
     void State(){
-        browse.Enabled=refresh.Enabled=!busy;
-        test.Enabled=!busy && chosen!=null;
-        rescue.Enabled=!busy && info!=null && backup;
-        install.Enabled=!busy && !failure && chosen!=null && chosen.Hash!=Image.Stock && info!=null && !info.Boot && backup;
+        browse.Enabled=!busy;refresh.Enabled=!busy&&!offline;
+        test.Enabled=!busy&&chosen!=null;history.Enabled=!busy;
+        rescue.Enabled=!busy && (backup==null || CanWrite(backup));
+        rescue.Text=backup==null?"Locate stock…":"Restore stock…";
+        install.Text=chosen!=null&&chosen.Hash==Image.Stock?"Write stock…":"Write to rack…";
+        install.Enabled=CanWrite(chosen);
+        install.BackColor=install.Enabled?orange:secondary;
     }
-    void Tell(string s,int pct){
-        if(InvokeRequired){BeginInvoke(new Action<string,int>(Tell),s,pct);return;}
-        string line=DateTime.Now.ToString("HH:mm:ss")+"   "+s;
-        log.AppendText(line+Environment.NewLine);log.ScrollToCaret();
-        if(pct>=0){progress.Value=pct;msg.Text=s;}
+    void Guide(){
+        string text=RecoveryOnly?"Recovery only. Use verified stock if the rack is ready for an update.":
+            chosen==null?"Open an Eleven Rack .dfu file to begin.":
+            offline?"Offline mode. Simulate the transfer here. Reopen normally to write.":
+            backup==null?"Locate the original stock 2.0.1 file once to keep a recovery copy on this PC.":
+            info==null?"File checked. Connect one Eleven Rack and click Refresh USB.":
+            "Ready for review. Confirm the file and rack before writing.";
+        Status(text,0,light);
     }
-    void Look(){
-        info=null;backup=false;
-        try{var x=Image.Rescue();backup=true;stock.Text="Stock 2.0.1   /   Backup verified";stock.ForeColor=Color.Aquamarine;}
-        catch(Exception e){stock.Text="Backup unavailable";stock.ForeColor=Color.Salmon;Tell(e.Message,-1);}
-        try{info=Transfer.Probe();device.Text=info.Boot?"Update mode    /    Stock recovery only":"Connected    /    Revision "+info.Version.ToString("X4")+"    /    "+info.Block+" bytes";device.ForeColor=Color.Aquamarine;Tell(info.ToString(),-1);}
-        catch(Exception e){device.Text="Offline    /    Check USB or test a file";device.ForeColor=Color.Salmon;Tell(e.Message,-1);}
-        State();
+    async void Look(){
+        if(busy||offline)return;
+        busy=true;info=null;State();
+        device.Text="Checking USB…";device.ForeColor=muted;driver.Text="Looking for one Eleven Rack";
+        try{
+            info=await Task.Run(()=>Transfer.Probe());
+            device.Text=info.Boot?"●  Update mode":"●  Eleven Rack connected";
+            driver.Text=RecoveryOnly?"Stock recovery only":"Normal mode   /   "+VersionLabel(info.Version);
+            device.ForeColor=info.Boot?orange:mint;
+            Log(info.ToString());
+        }catch(Exception e){
+            device.Text="●  Offline";device.ForeColor=red;
+            driver.Text="Check the cable, power and Avid driver";Log(e.Message);
+        }finally{busy=false;State();if(!fileError)Guide();}
+    }
+    void SetBackup(Image x,string from){
+        backup=x;stock.Text=x==null?"Stock image required":"Stock 2.0.1 verified";
+        stock.ForeColor=x==null?orange:mint;
+        origin.Text=x==null?"Locate your original 2.0.1 DFU once":from;
+        if(x!=null)Log("Recovery   "+from+"   "+x.Hash);
+    }
+    void Pick(bool recovery){
+        if(busy)return;
+        using(var d=new OpenFileDialog{Filter="Eleven Rack firmware (*.dfu)|*.dfu",InitialDirectory=home,
+            Title=recovery?"Choose stock 2.0.1 to save a recovery copy":"Open Eleven Rack firmware",RestoreDirectory=true}){
+            if(d.ShowDialog(this)!=DialogResult.OK)return;
+            if(!recovery){SelectFile(d.FileName);return;}
+            try{SetBackup(Recovery.Save(d.FileName),"Saved on this PC");Guide();}
+            catch(Exception e){Status(e.Message,0,red);}
+            State();
+        }
     }
     void SelectFile(string path){
-        chosen=null;file.Text="No file selected";State();
+        if(busy)return;
+        chosen=null;fileError=false;file.Text="No file selected";details.Text="";State();
         try{
-            var x=Image.Load(path);chosen=x;
-            file.Text=x.ToString();Tell("Verified file structure and checksums. SHA-256 "+x.Hash,-1);
-            if(x.Hash==Image.Stock)Tell("Use Restore stock for this image.",-1);
-            if(x.Hash==Image.T1)Tell("T1 has 36 distinct models and four repeat slots. Boot and audio untested.",-1);
-            if(x.Hash!=Image.Stock && x.Hash!=Image.T1)Tell("Custom file. Its code and compatibility have not been verified.",-1);
-        }catch(Exception e){Tell(e.Message,-1);}
+            Check.That(String.Equals(Path.GetExtension(path),".dfu",StringComparison.OrdinalIgnoreCase),"Open one Eleven Rack .dfu file.");
+            var x=Image.Load(path);
+            if(x.Hash==Image.Stock && backup==null)SetBackup(x,"Selected stock file");
+            chosen=x;file.Text=x.Name;file.ForeColor=light;
+            details.Text=(x.Hash==Image.Stock?"Stock":x.Hash=="8d2aa672c46db00882cab3f93b78dd5220352ea3fc7ff5c8e76286ec185a3068"?"Native 40 T6":"Custom / unknown")+
+                "   ·   "+VersionLabel(x.Revision)+"   ·   "+x.Sections+" DSP sections";
+            Log(x.ToString()+"\r\nSHA-256   "+x.Hash);
+            Guide();
+        }catch(Exception e){fileError=true;file.Text="File rejected";file.ForeColor=red;Status(e.Message,0,red);}
         State();
     }
     async void Simulate(){
         if(busy||chosen==null)return;
-        busy=true;State();var img=chosen;Tell("Testing transfer without USB...",0);
-        try{await Task.Run(()=>Bench.Run(img));Tell("Simulation passed. No device write. Boot and sound remain untested.",100);}
-        catch(Exception e){Tell(e.Message,0);chosen=null;file.Text="File failed offline checks";}
+        busy=true;State();var img=chosen;Status("Simulating USB transfer offline…",0,light);
+        try{await Task.Run(()=>Bench.Run(img));Status("Simulation passed. No USB write. Startup and sound remain untested.",100,mint);}
+        catch(Exception e){Status("Simulation stopped. "+e.Message,0,red);chosen=null;file.Text="File failed simulation";details.Text="";}
         finally{busy=false;State();}
     }
-    async void Send(bool restore){
-        if(busy||info==null)return;
-        Image img;
-        try{var original=Image.Rescue();img=restore?original:chosen;}
-        catch(Exception e){Tell(e.Message,-1);return;}
-        if(img==null||(!restore&&(info.Boot||failure)))return;
+    void Progress(string s,int n){
+        if(InvokeRequired){BeginInvoke(new Action<string,int>(Progress),s,n);return;}
+        Status(s,n,n==100?mint:light);
+    }
+    async void Send(Image img){
+        if(!CanWrite(img))return;
+        bool restore=img.Hash==Image.Stock;
         var expected=info;
-        string what=restore?"Restore stock 2.0.1":"Install experimental firmware";
-        string warning=img.Name+"\nSHA-256  "+img.Hash+"\n\n"+expected+"\n\nThis can erase rigs or prevent startup. USB recovery depends on the rack still appearing in Windows. A version match cannot verify the model list.\n\nBack up rigs and IRs. Close audio and MIDI apps. Mute outputs. Use direct USB, stable power and keep the PC awake. Do not unplug during the transfer or restart.\n\n"+what+" now?";
+        string what=restore?"Restore stock 2.0.1":"Write experimental firmware";
+        string warning=img.Name+"\nSHA-256  "+img.Hash+"\n\n"+expected+"\n\nThis can erase rigs or prevent startup. USB recovery depends on the rack still appearing in Windows. A matching version cannot confirm the sound or models.\n\nBack up rigs and IRs. Close audio and MIDI apps. Mute outputs. Use direct USB and stable power. Keep USB and power connected through the restart.\n\n"+what+" now?";
         if(MessageBox.Show(this,warning,what,MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        if(!CanWrite(img)||info!=expected)return;
         busy=true;State();
         Transfer tx=null;
         try{
-            string dir=Path.Combine(home,"Logs");Directory.CreateDirectory(dir);
-            using(journal=new StreamWriter(Path.Combine(dir,DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".log"),false)){
+            string dir=Path.Combine(Recovery.Folder,"Logs");Directory.CreateDirectory(dir);
+            string filename=Path.Combine(dir,DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".log");
+            Log("Log   "+filename);
+            using(var journal=new StreamWriter(filename,false)){
                 journal.AutoFlush=true;
                 journal.WriteLine(img.Name+" "+img.Hash+" "+expected);
-                Tell("Checking USB and preparing transfer...",0);
+                Status("Checking the selected file and USB connection…",0,light);
                 await Task.Run(()=>{
                     try{
                         if(SetThreadExecutionState(0x80000001)==0)throw new IOException("Cannot prevent system sleep.");
                         tx=new Transfer(Transfer.Open,Thread.Sleep,(s,n)=>{
                             try{journal.WriteLine(DateTime.Now.ToString("O")+" "+s);}catch(IOException){}
-                            Tell(s,n);
+                            Progress(s,n);
                         });
                         tx.Run(img,expected,restore);
                     }catch(Exception ex){try{journal.WriteLine(ex.ToString());}catch(IOException){}throw;}
@@ -97,39 +173,73 @@ internal sealed class Window : Form {
                 failure=false;
             }
         }catch(Exception ex){
-            failure=tx!=null && tx.Started;
-            Tell(ex.Message,-1);
-            msg.Text=failure?"Stopped. Keep power and USB connected. Check the log and refresh USB.":"Stopped before writing. Check the log.";
-        }finally{info=null;device.Text="Refresh USB to check the rack";busy=false;State();}
+            failure=failure || (tx!=null && tx.Started);
+            Log(ex.ToString());
+            Status(failure?"Stopped. Keep power and USB connected. Review the log before taking further action.":"Stopped before writing. Open the log for details.",progress.Value,red);
+        }finally{
+            info=null;device.Text="Refresh USB to check the rack";device.ForeColor=muted;driver.Text="Check the front panel after restart";
+            busy=false;State();
+        }
     }
-    Window(string path){
-        Text="Eleven Rack   /   USB Uploader     ·     Experimental";BackColor=bg;ForeColor=light;
-        AutoScaleMode=AutoScaleMode.Dpi;ClientSize=new Size(790,556);
+    void ShowLog(){
+        using(var f=new Form{Text="Twelve Rack   /   Session log",StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(710,410),BackColor=bg}){
+            var t=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,BackColor=panel,
+                ForeColor=light,BorderStyle=BorderStyle.None,Font=new Font("Consolas",10),Text=log.ToString()};
+            f.Padding=new Padding(12);f.Controls.Add(t);f.Shown+=(s,e)=>{t.SelectionStart=t.Text.Length;t.ScrollToCaret();};
+            f.ShowDialog(this);
+        }
+    }
+    Window(string path,bool localOnly){
+        offline=localOnly;
+        Text="Twelve Rack Flasher   /   Eleven Rack";BackColor=bg;ForeColor=light;
+        Icon=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+        if(Assembly.GetExecutingAssembly().GetManifestResourceInfo(Recovery.Resource)!=null)Text+="   /   Personal";
+        AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);ClientSize=new Size(766,494);
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
-        Write("ELEVEN RACK    /    USB UPLOADER",22,17,480,33,16,orange);
-        stock=Write("",490,23,286,26,10,light);
-        device=Write("Checking USB...",24,74,572,29,12,light);
-        refresh=Btn("Refresh USB",600,63,164,false,(s,e)=>Look());
-        file=Write("Choose an Eleven Rack .dfu file",24,132,568,48,11,light);
-        browse=Btn("Choose firmware",600,122,164,false,(s,e)=>{
-            using(var d=new OpenFileDialog{Filter="Eleven Rack firmware (*.dfu)|*.dfu|All files|*.*",InitialDirectory=home}){
-                if(d.ShowDialog(this)==DialogResult.OK)SelectFile(d.FileName);
-            }
-        });
-        Write("Hardware untested. Recovery requires a working USB interface. Back up rigs first.",24,188,740,29,11,orange);
-        test=Btn("Simulate transfer",24,228,176,false,(s,e)=>Simulate());
-        rescue=Btn("Restore stock",390,228,166,false,(s,e)=>Send(true));
-        install=Btn("Install firmware...",568,228,196,true,(s,e)=>Send(false));
-        progress=new ProgressBar{Left=24,Top=291,Width=740,Height=10,Maximum=100};Controls.Add(progress);
-        msg=Write("Choose a file and simulate its transfer before installing.",24,314,746,42,10,light);
-        log=new RichTextBox{Left=24,Top=357,Width=740,Height=176,ReadOnly=true,BackColor=panel,ForeColor=light,BorderStyle=BorderStyle.None,Font=new Font("Consolas",10),DetectUrls=false};
-        Controls.Add(log);
+        TextAt("TWELVE RACK",24,15,214,40,18,orange,bg,true);
+        TextAt("Eleven Rack USB flasher",233,18,325,36,12,light,bg,false);
+        TextAt(offline?"OFFLINE MODE":"EXPERIMENTAL   /   1.0",580,18,163,36,9,muted,bg,true).TextAlign=ContentAlignment.MiddleRight;
+        var usbRow=Row(70,"USB DEVICE",out device,out driver);
+        usbRow.Controls.Add(refresh=Btn("Refresh USB",526,17,172,false,(s,e)=>Look()));
+        var fileRow=Row(148,"FIRMWARE",out file,out details);
+        file.Text="Choose a .dfu file";details.Text="You can also drop it here";
+        fileRow.Controls.Add(browse=Btn("Open firmware…",526,17,172,false,(s,e)=>Pick(false)));
+        var recoveryRow=Row(226,"RECOVERY",out stock,out origin);
+        recoveryRow.Controls.Add(rescue=Btn("Restore stock…",526,17,172,false,(s,e)=>{if(backup==null)Pick(true);else Send(backup);}));
+        msg=TextAt("",24,308,652,50,10,light,bg,false);
+        percent=TextAt("0%",678,308,64,50,11,mint,bg,true);percent.TextAlign=ContentAlignment.MiddleRight;
+        progress=new ProgressBar{Left=24,Top=359,Width=718,Height=9,Maximum=100,Style=ProgressBarStyle.Continuous};Controls.Add(progress);
+        history=Btn("View log",24,389,110,false,(s,e)=>ShowLog());
+        test=Btn("Simulate transfer",142,389,178,false,(s,e)=>Simulate());
+        install=Btn("Write to rack…",532,389,210,true,(s,e)=>Send(chosen));
+        TextAt("Back up rigs and mute outputs. Keep power and USB connected until the rack restarts.",24,440,722,36,10,orange,bg,false);
+        AllowDrop=true;
+        DragEnter+=(s,e)=>{if(!busy && e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};
+        DragDrop+=(s,e)=>{
+            if(busy)return;
+            var paths=e.Data.GetData(DataFormats.FileDrop) as string[];
+            if(paths!=null&&paths.Length==1)SelectFile(paths[0]);
+            else{chosen=null;file.Text="Choose one file";details.Text="";Status("Drop one firmware file at a time.",0,red);State();}
+        };
         FormClosing+=(s,e)=>{if(busy)e.Cancel=true;};
-        Shown+=(s,e)=>{Look();if(path!=null)SelectFile(path);};
+        Shown+=(s,e)=>{
+            try{string from;var x=Recovery.Find(home,out from);SetBackup(x,from);}
+            catch(Exception err){SetBackup(null,"");Log(err.Message);}
+            if(offline){device.Text="●  Offline mode";driver.Text="USB access disabled";device.ForeColor=orange;}
+            if(path!=null)SelectFile(path);else Guide();
+            State();if(!offline)Look();
+        };
     }
     [STAThread] public static void Main(string[] args){
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
-        Application.Run(new Window(args.Length==1?args[0]:null));
+        bool offline=args.Length>0&&args[0]=="--offline";
+        int first=offline?1:0;
+        if(args.Length>first+1){MessageBox.Show("Open one .dfu file at a time.");return;}
+        bool firstWindow;
+        using(var guard=new Mutex(true,offline?null:@"Local\TwelveRackFlasher.USB",out firstWindow)){
+            if(!offline&&!firstWindow){MessageBox.Show("A Twelve Rack Flasher window is already open.");return;}
+            Application.Run(new Window(args.Length>first?args[first]:null,offline));
+        }
     }
 }
 }

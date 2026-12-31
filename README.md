@@ -7,6 +7,12 @@ Independent firmware research for the **Avid Eleven Rack**. We're testing whethe
 > [!WARNING]
 > **Experimental.** [One T3 USB transfer](results/t3-usb.md) completed and the rack returned to normal USB mode. A tester found and played **800 TS Mod** at position 01 on T3. T5 also completed a USB transfer and returned in normal mode. The tester heard all seven T5 replacements. The menu still ended at DC Bass. T6 has only been checked offline. Physical selection above 33, preset recall and recovery remain unverified. An incorrect firmware write can prevent startup. The repository contains no firmware downloads.
 
+## Twelve Rack Flasher for Windows
+
+[Download the Windows x64 flasher](https://github.com/GUMMIBRI/TwelveRack/releases/download/flasher-v1.0.0/Twelve-Rack-Flasher.exe) · [Release and SHA-256](https://github.com/GUMMIBRI/TwelveRack/releases/tag/flasher-v1.0.0) · [Setup and recovery](uploader/README.md)
+
+This experimental single EXE uses the installed Avid driver. Supply your own Eleven Rack DFU and original stock 2.0.1 recovery file. In normal mode, choose **Open firmware** and **Write to rack** to send the selected file directly. The stock file is kept available for recovery. The app never flashes it automatically. Back up rigs and mute outputs before writing. Recovery depends on the rack still appearing over USB.
+
 ## T6 · Testing the selector and cabinet defaults
 
 The T5 menu still scaled the knob to 33 choices. In isolated emulation the revised controller reaches 40. The first physical check is whether **DC Bass (33) advances to Tweed Lux (34)** and continues through Black Mini (40).

@@ -1,22 +1,34 @@
-# Eleven Rack USB uploader
+# Twelve Rack Flasher
 
-Experimental Windows x64 source. This independent implementation uses the installed Avid driver. It is separate from the community project's fixed-image updaters. No Avid driver, vendor firmware, community binaries or personal test harnesses are bundled.
+Standalone Windows x64 GUI for Eleven Rack DFU files. It uses the installed Avid USB driver and Windows .NET Framework 4.5 or later. The EXE requires no installer, Python or companion DLLs. It does not install drivers.
+
+## Write a firmware
+
+1. Back up rigs and user IRs separately. Close audio and MIDI apps, mute outputs and connect one rack directly to stable USB and power.
+2. Open the flasher. Check for **Eleven Rack connected** in normal mode. **Refresh USB** repeats the check.
+3. Click **Open firmware** or drop a single Eleven Rack .dfu into the window. You can also drop the DFU on the EXE. Review the file name and use **View log** for the full SHA-256. **Simulate transfer** runs an optional offline test.
+4. Click **Write to rack** and review the confirmation. Only this selected image is sent. Leave power and USB connected until the rack restarts. Check the actual Amp Type list since several images report the same revision.
+
+Custom firmware can be written directly over the current firmware. Stock is never written automatically. **Restore stock** requires a separate confirmation. To cancel before writing, click No.
+
+## Recovery
+
+All writes require a verified stock 2.0.1 image available for recovery. The personal build embeds your own verified copy. Keep this build private. The shareable EXE contains no firmware. It looks for a previously saved copy, then for `Eleven Rack 2.0.1 - Stock.dfu` beside the app, in its Stock recovery subfolder or in the user's Downloads folder. **Locate stock** accepts any filename with the verified stock hash and saves a copy in %LOCALAPPDATA%\Twelve Rack\Flasher. Selecting Locate stock never writes the rack.
+
+If the rack starts in update mode, only verified stock recovery is offered. The app cannot guarantee recovery. An invalid or interrupted update can prevent the rack from booting or appearing over USB. On an error, keep power and USB connected, review the log and avoid blind retries. Transfer logs are under %LOCALAPPDATA%\Twelve Rack\Flasher\Logs. Redact device paths before sharing.
 
 ## Build and simulate without hardware
 
-From the repository root on Windows with the .NET Framework 4.x compiler installed, run in PowerShell:
+Run these commands in PowerShell from the repository root with the Windows .NET Framework 4.x compiler installed. Use your own local files.
 
 ```powershell
 .\uploader\Build.ps1
-& '.\out\Offline tests.exe' 'out\Eleven Native 40 T3.dfu'
+# Optional personal build, kept local
+.\uploader\Build.ps1 -StockFile 'out\Stock recovery\Eleven Rack 2.0.1 - Stock.dfu'
+& '.\out\Twelve Rack Flasher.exe' --offline 'out\Eleven Native 40 T6.dfu'
+& '.\out\Offline tests.exe' 'out\Eleven Native 40 T6.dfu'
 ```
 
-The example uses [a locally built image](../builder/README.md). The test executable accepts one or more local DFU files. With paths only, it runs synthetic transfers against a fake USB link. The optional `--probe` command instead queries real device descriptors. It does not request update mode.
+Normal startup queries USB descriptors. The --offline option skips USB access and disables writes. The console test accepts local files and exercises 1,024 and 1,032 byte transfers with a simulated link. Its separate --probe option queries real hardware. Neither test verifies physical startup, audio or recovery.
 
-## Hardware boundary
-
-The GUI queries USB descriptors at startup. File selection performs structural checks. Simulation is local. The install and restore actions target hardware and require separate confirmation. The GUI expects a verified local backup at `out/Stock recovery/Eleven Rack 2.0.1 - Stock.dfu` before it can start either action. It checks the SHA-256 recorded in [the handoff](../llms.txt).
-
-The file picker supports matching Eleven Rack containers with an 18-byte suffix and contiguous 1,032-byte records up to 16 MiB. It checks the controller and outer DSP sections. It cannot detect incompatible DSP logic. In update mode only the stock recovery path is available. A rack that vanishes from USB may require physical repair. Recovery has not been validated.
-
-**Before any hardware attempt**, preserve rigs and user IRs separately, close audio and MIDI clients, mute the signal path and use stable direct USB and power. Leave cables and power connected throughout transfer and restart. Preserve the local log if an error occurs. Redact machine-specific paths before sharing. Avoid blind retries and verify the panel after restart. The same USB revision can refer to different images.
+The picker accepts Eleven Rack containers up to 16 MiB with the expected 18-byte suffix and contiguous 1,032-byte records. It checks the target IDs, container, controller and outer DSP checksums. Structural validation cannot establish compatibility or prove the file is trustworthy.
