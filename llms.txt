@@ -1,6 +1,41 @@
 # Eleven Rack custom firmware | Native 40 engineering handoff
 
-> Eleven Rack Expansion Pack 2.0.1. T3 completed a USB transfer and the tester heard 800 TS Mod at 01. Their Amp Type list ended at DC Bass (33). T5 completed one USB transfer and returned in normal mode. The tester heard the first seven T5 amp replacements. T6 is an offline build. No verified hardware expansion beyond 33.
+> Eleven Rack Expansion Pack 2.0.1. T7 ran on hardware and reported CPU usage on both DSPs. The bypass shortcut and NAM A2 Full timing work remain offline. Visibility and recall of positions 34 through 40 still need confirmation.
+
+## T7 bypass and NAM A2 Full | 2026-12-31
+
+**Observed on the rack.** Twelve Edit captured 42 CPU reports on factory a1 (800 TS Mod), muted, global cab bypass enabled, no injected audio. Each DSP reported about every eight seconds. Discard the first 8.2 seconds of each phase. Each individual effect has two settled reports per DSP. The four-effects-off baseline pools six per DSP across three phases. All Late fields were zero. Both reporting switches and all four effects were returned to off and checked. No rig was saved. An edited indicator can remain.
+
+Mean utilization from the middle cycle field divided by 91,664 per DSP per 16 frames
+
+| Active effect | DSP1 | DSP2 |
+| --- | ---: | ---: |
+| All four bypassed | 66.189% | 65.283% |
+| Drive | 66.214% | 65.238% |
+| Reverb | 66.217% | 65.256% |
+| Delay | 66.220% | 65.301% |
+| Modulation | 66.206% | 65.270% |
+
+The largest change was under 0.05 percentage points. The displayed CPU percentage uses the peak field, rounded down. Peaks with all four bypassed reached 62,348 and 62,100 cycles. Across all reports they reached 62,368 and 62,100. Report command 0x79 selects DSP 1 or 2 and 0x78 carries the ASCII report. This comparison measures switching effects within one loaded rig. It cannot quantify removing their processing or predict load under guitar input.
+
+**Verified offline on the T7 image listed below.** Both copies of the shared FX wrapper invoke the wet processor before reading bypass and blending the output. The DSP1 and DSP2 entry points are 0x80806320 and 0x100327a0. The virtual calls at 0x80806374 and 0x100327f4 dispatch through offset 0xac. The object at wrapper +4 supplies the bypass byte at +0x28 and channel mode at +0x30. The wrapper retains the previous blend at +0x0c, smoothed state at +0x10 and smoothing coefficient at +0x18. The mix ramps over 16 frames from the prior value toward the next, with 1 meaning dry. Mode 0 passes left and right, mode 1 duplicates left, and mode 2 still needs the processor's right output. Code on both DSPs does not establish where a given instance runs.
+
+Selected steady loops, estimated ideal issue cycles for one invocation of each per 16 frames
+
+| Family | DSP1 entry | DSP2 entry | Gross cycles |
+| --- | --- | --- | ---: |
+| Green JRC drive family | 80807600 | 10033a80 | 6,732 |
+| SR reverb | 807f9260 | 100256e0 | 7,248 |
+| BBD delay | 807f5780 | 10021c00 | 3,088 |
+| Multi chorus | 808082c0 | 10034740 | 3,104 |
+
+These loops total 20,172 cycles, equivalent to 22.0% of one DSP period across four invocations. Drive assumes 64 internal samples and chorus assumes a count of 16. Actual placement, invocation counts, other code, memory stalls and dispatch overhead remain open. Do not credit either chip with 22% or deduct this estimate from the NAM trace.
+
+**Offline prototype.** A 192-byte TI dry helper and 1,536-byte supervisor were partially linked as a relocatable object. No new firmware was installed. Replay checked 287 T7 instruction words and 111 cases per DSP. With synthetic wet data and host-side policy tests, 192 eligible blocks matched all 6,144 dry sample values. Tests also covered 320 refusals, 384 hold cases and 64 transitions. The helper alone took 115 ideal issue cycles versus 211 or 213 for the original wrapper excluding the wet call. This excludes supervisor costs. Only freshly reset, never-run, fully dry effects with verified mode, buffers, stable controls and no tails qualify. Leave other effects running normally. After a skip, waking requires a controlled mute, drain and reinitialization. The real graph owner still needs to implement that sequence.
+
+**Cabless 5150 III Red A2 Full.** The separate 48 kHz amp-only trace assigns the first 12 layers to DSP2 and the last 11 to DSP1. Its worst simulated blocks used 87,017 cycles on DSP1 (94.93%) and 81,030 on DSP2 (88.40%). This leaves 4,647 and 10,634 cycles respectively before unmeasured service, interrupt and memory costs. The trace already omits the stock FX graph. The two deadlines are independent. The separate traffic trace counts 1,536 and 768 external 32-bit words per block. Just three additional unhidden cycles per word on DSP1 would leave 39 cycles in that example. Actual external wait time remains unknown.
+
+**Next decision.** Map the active instances to each chip, verify the buffer and control contracts, then compare matched per-chip timings with the workers called and skipped. For a dedicated NAM path, measure required audio transport, cross-chip handoff, level control, mutes and memory waits together. Keep the stock path available for tails and transitions. T7 has no live NAM player. Hardware savings and sustained A2 Full playback are unverified.
 
 ## Start here
 
@@ -328,7 +363,7 @@ HeadRush Tread Raw uses an extra source object at 0x0340b908. Its 4,096 floats m
 
 M-Audio Black Box v2 resources 10231 and 11231 have matching 40 by 33-byte parameter banks. The panel glyphs spell UBER, DEISEL, ANGLE and EDDIEV at positions 17-20. DEISEL is the actual spelling seen in these resources. In 10231, PM 0x15ce checks 40 and PM 0x15d3-0x15e3 selects 11 packed 24-bit words. Assuming direct panel order, position 18 begins at file offset 0x63eb. Six calls to PM 0x16ab appear to generate runtime data. These calls do not prove six tube stages. The coefficient generator, nonlinear processing and signal scaling remain unresolved. No Diezel, Uber, Black Box ENGL or EPB II port is claimed.
 
-NAM A2 Full is deferred. There is no measured real-time budget for a split across the two rack DSPs. Cab storage reuse does not establish spare processing time. Any future work needs live routing, external-memory timing and a verified startup path.
+See the T7 bypass and NAM A2 Full section above for the latest split timing. Reusing cabinet storage alone cannot establish spare processing time.
 
 ## USB uploader and recovery boundary
 
