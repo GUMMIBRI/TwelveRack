@@ -1,0 +1,220 @@
+# Eleven Rack custom firmware | Native 40 engineering handoff
+
+> Target Avid Eleven Rack, Expansion Pack firmware 2.0.1. T2 is an offline candidate with 40 Amp Type positions and 37 distinct model records. No custom image has been sent to the rack in this project. USB discovery worked. Boot, audio, preset recall, installation and recovery are untested.
+
+## Start here
+
+The goal is to select new high-gain amps from the physical Amp Type control, save a rig, and hear the same amp after recall. The first practical question is whether the rack can select and retain positions above 33. The second is whether position 37 sounds different from 23 without glitches. Test these separately.
+
+This is a self-contained research note. It includes no firmware, donor samples, executables, or personal machine information. Work on copies of your own files. File names below are labels from the lab. Match SHA-256 before relying on any offset. All positions are one-based. Record numbers, section indices, response pages, and word indices are zero-based. Addresses are hexadecimal. A DSP address is distinct from a file offset.
+
+Evidence labels used below
+- Observed means a direct read of the physical rack.
+- Verified offline means a measurement of files, a static code trace or a scoped simulation. The relevant method is stated.
+- Open means that a result on hardware or the proposed interpretation is still missing.
+
+## Files and fingerprints
+
+SHA-256 of complete files
+- Stock 2.0.1 / Eleven Rack 2.0.1 - Stock.dfu / 5,515,026 bytes
+  6aedddeb98615c3312174559c19d384252c625408461ef1ab4d8ef53f7489473
+- Eleven Native 40 T1.dfu / 5,515,026 bytes / first expansion control
+  f6ce134f9d5919a6924617e63736720c944212bf9e0c2f3297aa215faa240bed
+- Eleven Native 40 T2.dfu / 5,515,026 bytes / one experimental 5150 II hybrid
+  7b34e27c135fe217b095402403bdd6336e8e06e6589123d99ad1382cfce0acc8
+- Community 2.0.2 DFU used for parser testing only / 33 outer DSP sections
+  9dcfe5b02a351ee33110140e3c74ea075fe52de82ec34db0a61a0372a2cd6855
+- HeadRush Pedalboard 2.7 application after extraction, not the update archive
+  8f89943c66820fb68a363895e983e035755af3290333e1e3f41821b488af4856
+
+T1 and T2 use stock 2.0.1 as the base. All three report revision 0x2001 in the DFU suffix. A version readout alone cannot distinguish them. Do not apply 2.0.1 offsets to the community 2.0.2 build.
+
+## What changed in T2
+
+Position | Panel label  | Meaning
+01       | 800 TS Mod   | HeadRush donor row 37. Reuses the original Tweed Lux key.
+02-33    | stock        | Original model records after startup initialization.
+34       | Tweed Lux    | Original position 01 moved here under a new key.
+35       | 800 50W      | HeadRush donor row 39.
+36       | Tread Raw    | HeadRush donor row 40.
+37       | 5150 II X    | Experimental. Four PV51 II Lead curves in the RB-01b Red model.
+38       | SL OD A/B    | Exact model record from 17, SL100 Drive.
+39       | Tread M A/B  | Exact model record from 20, Treadplate M.
+40       | RB Red A/B   | Exact model record from 23, RB-01b Red.
+
+T1 had M-2 A/B at 37, a copy of 16. The three remaining repeats in T2 are deliberate controls for the new indices. The three complete donor-row adaptations at 01, 35 and 36 are also unverified on hardware. No NAM runtime was installed. No FX types were removed. The 15 cabinet choices still exist. T2 redirects 29 of the 32 response positions in 1x15 OpenBack, leaving three distinct responses in that cab. The other fourteen cabs retain their original responses.
+
+Old rigs referring to the original first key now select 800 TS Mod. Choose 34 for the displaced clean amp. The first eight embedded factory rigs point to 01 and 34 through 40 with effects and cabinet bypassed. They retain different control settings. This does not establish that an existing user bank will change after installation. Compare amps in one rig with matched controls.
+
+## Highest-value independent checks
+
+1. Reconstruct the two regions and verify the checksums with the small Python reader below. Compare both controller and DSP names. A changed label alone proves nothing about the audio.
+2. Trace any remaining consumers of the 33-entry arrays, especially DSP2, preset recall, and editor serialization. Check position 40 against 23 before diagnosing a donor amp.
+3. Independently verify the four experimental object pointers, bounds, and lifetime after initialization. Check for an IR cache or a later constructor that writes to the borrowed pages.
+4. Confirm a recovery route for a rack that cannot enumerate over USB. A factory settings reset has not been shown to force DFU. No MIDI firmware recovery has been demonstrated here.
+5. If a separate hardware test is undertaken, record the exact image hash, the Amp Type displayed, input level, cab and effect states, controls, sound, and selection after recall. Report observations separately from inferred causes.
+
+## Reproduce the offline readback
+
+Save the following block as read_11r.py. Run python read_11r.py "your-file.dfu" with Python 3 and assertions enabled. The reader uses only the standard library, makes no writes, and never opens USB. It intentionally restricts the model inspection to the three known 2.0.1 images. A new hash needs a fresh comparison.
+
+~~~python
+import hashlib, pathlib, struct, sys, zlib
+if not __debug__:
+    raise SystemExit("Run without -O")
+data = pathlib.Path(sys.argv[1]).read_bytes()
+sha = lambda buf: hashlib.sha256(buf).hexdigest()
+u32 = lambda buf, pos: struct.unpack_from("<I", buf, pos)[0]
+tag = {
+    "6aedddeb98615c3312174559c19d384252c625408461ef1ab4d8ef53f7489473": "stock",
+    "f6ce134f9d5919a6924617e63736720c944212bf9e0c2f3297aa215faa240bed": "T1",
+    "7b34e27c135fe217b095402403bdd6336e8e06e6589123d99ad1382cfce0acc8": "T2",
+}.get(sha(data))
+print(tag, sha(data))
+if not tag:
+    raise SystemExit("Unrecognized build. Offsets not applied.")
+assert len(data) == 5515026
+assert struct.unpack_from("<5H3sB", data, len(data)-18) == (
+    0xb811, 0x2001, 0xb011, 0x0dba, 0x0100, b"UFD", 18)
+assert zlib.crc32(data) == 0xffffffff
+a, b = bytearray(), bytearray()
+for pos in range(0, len(data)-18, 1032):
+    offset, size, region = struct.unpack_from("<IHH", data, pos)
+    assert region in (0, 1) and size == 1024
+    target = (a, b)[region]
+    assert offset == len(target)
+    target.extend(data[pos+8:pos+1032])
+assert (len(a), len(b)) == (189440, 5282816)
+n = u32(a, 8)
+assert 12 <= n <= len(a) and not any(a[n:])
+assert zlib.crc32(a[:n]) == 0xffffffff
+assert b[:8] == bytes(4) + b"\x03YSX"
+s, p = [], 8
+while b[p:p+4] == b"\x01YSX":
+    addr, size = struct.unpack_from("<II", b, p+4)
+    end = p+12+size
+    marker, crc, delta = struct.unpack_from("<4sIi", b, end)
+    assert marker == b"\x02YSX" and delta == -size-24
+    assert crc == (zlib.crc32(b[p+4:end], 0xffffffff) ^ 0xffffffff)
+    s.append((addr, b[p+12:end]))
+    p = end+12
+assert len(s) == 14 and b[p:p+4] == b"\x06YSX" and not any(b[p+8:])
+count = a[0x6b9a]
+assert count == (33 if tag == "stock" else 40)
+tables = {u32(a, i)-0x48000 for i in (0x506c,0x59a4,0x5f58,0x6f14)}
+assert len(tables) == 1
+table = tables.pop()
+for i in range(count):
+    start = u32(a, table+4*i)-0x48000
+    assert 0 <= start < n
+    print(i+1, a[start:a.index(0,start)].decode("ascii"))
+if tag != "stock":
+    mem = {}
+    for j in range(288,320):
+        k = 4104*j
+        length, addr = struct.unpack_from("<II", s[10][1], k)
+        assert length == 4096
+        mem[addr] = s[10][1][k+8:k+4104]
+    body = b"".join(mem[0x8013ace0+j*4096] for j in range(13))
+    rows = [body[i*1304:(i+1)*1304] for i in range(40)]
+    assert len(set(rows)) == (36 if tag == "T1" else 37)
+    assert rows[37:40] == [rows[16],rows[19],rows[22]]
+    keys = []
+    for i in range(40):
+        key, index = struct.unpack_from("<II", body, 52320+i*8)
+        assert index == i
+        keys.append(key)
+        if i >= 33:
+            assert key.to_bytes(4,"big") == ("R4%02d" % (i+1)).encode()
+        if i == 0 or i >= 34:
+            dsp = u32(body, 52160+i*4)-0x8013ace0
+            panel = u32(a, table+i*4)-0x48000
+            assert 52640 <= dsp < len(body)
+            assert body[dsp:body.index(b"\n",dsp)] == a[panel:a.index(0,panel)]
+    assert len(set(keys)) == 40
+    print("37 record SHA-256",sha(rows[36]))
+    if tag == "T2":
+        assert rows[36] != rows[22]
+        hashes = [
+            "8172ddc6f0f4c6a4fe0b6aa054dd5a000807833740b3dc2d34950d5a403467e0",
+            "6502f4d393f11b3e8974368d7b1d7984a0dd2e11b39152e661be267a84517c01",
+            "70cbce0484e7f66131a30ecb2f0504e66e302279c05a6e73556c6e388d71230e",
+            "affd2c30f69b0a160624d18eb4f3c915d335b1018accd8b0a84371d4de7fa3e1",
+        ]
+        for i, w in enumerate((31,37,43,49)):
+            obj = u32(rows[36], w*4)
+            assert obj == 0x80147cc0+8*i
+            vt, ptr = struct.unpack_from("<II", body, obj-0x8013ace0)
+            assert vt == 0x808116f0
+            lut = b"".join(mem[ptr+k*4096] for k in range(4))
+            assert sha(lut) == hashes[i] and u32(rows[36], (w-1)*4) == 2048
+            print("Stage",i+1,hex(ptr),sha(lut))
+print("Readback passed", tag)
+~~~
+
+## Controller and DSP map for the original 2.0.1
+
+The DFU consists of 1,032-byte records and an 18-byte suffix. Each record has a little-endian region-relative offset, payload length and region index followed by 1,024 data bytes. The file and controller CRCs differ from the section CRC convention. The reader above shows the exact covered spans.
+
+Region 0 is the controller. Stock declared size 0x2e030. T2 declared size 0x2e118. The padded length stays fixed. Region 1 contains a 14-section TI image. The nested second DSP image begins four bytes into outer section 8. It spans 0x114a08 bytes from that point and uses 12-byte section headers without the outer 12-byte trailers. Do not run the outer trailer walker over the inner stream.
+
+Controller byte offsets
+- 0x205c4 original 33 pointers, controller load base 0x48000.
+- 0x506c, 0x59a4, 0x5f58, 0x6f14 are the four pointer literals for the amp list. The new table starts at 0x2e02c in the controller region.
+- 0x6b9a is the Amp Type count. The adjacent cab count at 0x6bb0 remains 15. Extending the old table in place would overlap the cab list.
+
+DSP1 addresses
+- 0x8028ee80 original table. Each row occupies 0x518 bytes, or 326 little-endian words. Some adjacent word pairs encode doubles.
+- 0x80713e68 through 0x80716a40 is the traced startup region. Offline execution resolved 1,120 word destinations. A raw pre-startup table misses pointers and ranges. The original 33-row constructor remains in place.
+- 0x806fd2f8 and 0x806f9cac hold the original DSP name pointers and key/index pairs.
+- 0x8013ace0 is the relocated 40-row table. The records consume 52,160 bytes. Name pointers start at 0x801478a0, key/index pairs at 0x80147940, and new strings at 0x80147a80.
+- 0x8071be34 sets the maximum sld6 index to 39. Four accessor regions starting at 0x807baeac, 0x807c7124, 0x807d8540 and 0x807dfc3c use the larger lookup tables. The offline patch check accounts for 24 registration instructions and 18 pairs of address loads, 60 instruction words total. A global replacement of 33 with 40 would overrun fixed arrays.
+- 0x802bb744 and 0x8034550c are the two 104-entry factory rig directories in their respective DSP images. The rig field sld6 stores a big-endian key. The DSP key/index table uses little-endian words. Positions 34-40 use logical keys R434 through R440. The first 33 keys are preserved.
+- 0x806d4598 and 0x806d5858 are two cabinet matrices. Both must point away from any borrowed response page. For each affected entry the builder selects a remaining response in the same cab and column by minimum sample-vector distance. This is a numerical heuristic. It can change the sound.
+
+## Why the 5150 II experiment is limited
+
+Pedalboard 2.7 has a 0x518-byte stride at mapped address 0x032d4210. On the first 33 common models, 264 stage references resolved to 32 paired objects. The conversion maps reference words 8, 12, 16, 26, 27, 274, 275, 276, 318 and stage pointer words 31, 37, 43, 49, 55, 61, 211, 217. Each stage pointer has a length immediately before it and a pair of double-precision bounds after it. Copying ARM object addresses to a TI processor is invalid.
+
+Rack DSP1 at 0x807ac700 allocates the observed six spans in length-word order 210, 216, 30, 36, 42, 48. Four of those are preamp stages. The stage selector at 0x807eb1a0 and loops at 0x80798c08 and 0x8079c3a4 support that interpretation. The donor PV51 II Lead row 43 and EPB II Hi-Lead row 49 each use six preamp stages plus two other tables. Two extra 2,048-float spans need another 16,384 runtime bytes per active amp before state. Simply appending them crosses a live pointer at object offset 0xd3c4.
+
+T2 changes only the position 37 model relative to the comparison set in T1. Its host is position 23, RB-01b Red. It retains the host circuit selection, controls, interstage processing and two other lookup tables. It replaces the first four preamp source pointers and bounds with data from PV51 II Lead. Stages five and six are omitted. This hybrid has no established tonal equivalence to a real 5150 II or to the complete HeadRush model.
+
+- Source application file offsets 0x3308000, 0x330c000, 0x3310000, 0x3314000. Each holds 4,096 little-endian float32 values. All four tables are finite and fit within +/-1. This does not bound the final signal.
+- T2 stores those tables in outer section 10 response pages 289-292, 293-296, 310-313, 314-317. The relocated model table and metadata occupy pages 297-309 in both builds. The only untouched 1x15 response pages in T2 are 288, 318 and 319.
+- Four eight-byte objects at 0x80147cc0 use dispatch table 0x808116f0 and a data pointer. The call at 0x80796bc4 uses dispatch entry +12. The routine at 0x807f4320 returns the second word. The expected 2,048-element copy samples every other source float. This is inferred from the stock code path.
+- Position 37 record SHA-256 is 9aa7bb84b1a9ec4fd5ac3065d7c552cf9ebc3b9ffeb09863b918dd664a6f5e21.
+- A faithful port still needs six-stage state, additional control curves, selector behavior, gain calibration and timing. Five distinct unmatched 16 KiB source tables for each full Lead model would require 80 KiB per model before deduplication across models. Flash storage and runtime working memory are separate budgets.
+
+## Other donors and deferred work
+
+HeadRush Tread Raw uses an extra source object at 0x0340b908. Its 4,096 floats matched the rack data at 0x80232d9c exactly. The corresponding rack object is 0x80232d94. Check data identity and object construction separately.
+
+M-Audio Black Box v2 resources 10231 and 11231 have matching 40 by 33-byte parameter banks. The panel glyphs spell UBER, DEISEL, ANGLE and EDDIEV at positions 17-20. DEISEL is the actual spelling seen in these resources. In 10231, PM 0x15ce checks 40 and PM 0x15d3-0x15e3 selects 11 packed 24-bit words. Assuming direct panel order, position 18 begins at file offset 0x63eb. Six calls to PM 0x16ab appear to generate runtime data. These calls do not prove six tube stages. The coefficient generator, nonlinear processing and signal scaling remain unresolved. No Diezel, Uber, Black Box ENGL or EPB II port is claimed.
+
+NAM A2 Full is deferred. There is no measured real-time budget for a split across the two rack DSPs. Cab storage reuse does not establish spare processing time. Any future work needs live routing, external-memory timing and a verified startup path.
+
+## USB uploader and recovery boundary
+
+Observed on one rack with the Avid Windows driver 1.1.12: VID 0x0dba, PID 0xb011 in normal mode, revision 0x2001 and a 1,032-byte advertised transfer size. Only descriptor reads were performed on hardware. The expected update PID 0xb811 comes from the file format and updater analysis. A real transition has not been tested here.
+
+The lab uploader is an independent Windows implementation. The community restore executable remains unchanged. The lab picker accepts structurally compatible Eleven Rack DFUs. It validates the target suffix, contiguous records, controller length, section boundaries and CRCs. It does not validate the behavior of arbitrary code. The 18-byte file suffix is excluded from the simulated transfer. File record size and negotiated USB block size are separate.
+
+Offline simulations exercised 1,024 and 1,032-byte transfers of stock, T1, T2 and the community 2.0.2 image. Tests included moved ports, short replies, unexpected state, busy timeouts, status errors, disconnects, uncertain completion and corrupted input. The simulated device shares assumptions with the uploader. It cannot establish that the rack will accept the transfer.
+
+The community restore notes say the utility leaves a running 2.0.1 alone. T1 and T2 also advertise 2.0.1. Keep this limitation visible when discussing rollback. The lab uploader has a separate hash-pinned stock path for same-version restoration and for a rack already in update mode. Neither path has been exercised on hardware. If USB disappears entirely, neither path has demonstrated recovery. Preserve rigs and IRs separately. Do not assume a settings reset reinstalls firmware.
+
+## Suggested test record
+
+Image SHA-256 / driver / USB revision before and after / update log / LCD Amp Type / rig key / knob positions / input and output levels / cab and FX states / sound / recall / restart / recovery result.
+
+With the initial outputs muted and a confirmed recovery plan, the shortest comparison sequence is 01, 34, 40, 23, 37. Bring up listening level cautiously. Stop on abnormal output, silence or a frozen panel. A 40 vs 23 mismatch points first to selection, controls or state. A 37-only failure points first to the experimental tables, their lifetime and the host gain structure. Neither observation by itself identifies a cause.
+
+## Public references
+
+- [Eleven Rack community project](https://github.com/kdbo/elevenrack-community)
+- [Community restore behavior and limitations](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md)
+- [Restore 2.0.1 release](https://github.com/kdbo/elevenrack-community/releases/tag/restore-v2.0.1-r2)
+- [M-Audio Black Box manual, model descriptions](https://medias.audiofanzine.com/files/manuel-m-audio-black-box-472582.pdf#page=10)
+
+The offsets, image hashes and experimental results in this note come from the lab's local analysis. The linked projects and manufacturers have not validated these builds.

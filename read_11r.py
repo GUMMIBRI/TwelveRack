@@ -1,0 +1,91 @@
+import hashlib, pathlib, struct, sys, zlib
+if not __debug__:
+    raise SystemExit("Run without -O")
+data = pathlib.Path(sys.argv[1]).read_bytes()
+sha = lambda buf: hashlib.sha256(buf).hexdigest()
+u32 = lambda buf, pos: struct.unpack_from("<I", buf, pos)[0]
+tag = {
+    "6aedddeb98615c3312174559c19d384252c625408461ef1ab4d8ef53f7489473": "stock",
+    "f6ce134f9d5919a6924617e63736720c944212bf9e0c2f3297aa215faa240bed": "T1",
+    "7b34e27c135fe217b095402403bdd6336e8e06e6589123d99ad1382cfce0acc8": "T2",
+}.get(sha(data))
+print(tag, sha(data))
+if not tag:
+    raise SystemExit("Unrecognized build. Offsets not applied.")
+assert len(data) == 5515026
+assert struct.unpack_from("<5H3sB", data, len(data)-18) == (
+    0xb811, 0x2001, 0xb011, 0x0dba, 0x0100, b"UFD", 18)
+assert zlib.crc32(data) == 0xffffffff
+a, b = bytearray(), bytearray()
+for pos in range(0, len(data)-18, 1032):
+    offset, size, region = struct.unpack_from("<IHH", data, pos)
+    assert region in (0, 1) and size == 1024
+    target = (a, b)[region]
+    assert offset == len(target)
+    target.extend(data[pos+8:pos+1032])
+assert (len(a), len(b)) == (189440, 5282816)
+n = u32(a, 8)
+assert 12 <= n <= len(a) and not any(a[n:])
+assert zlib.crc32(a[:n]) == 0xffffffff
+assert b[:8] == bytes(4) + b"\x03YSX"
+s, p = [], 8
+while b[p:p+4] == b"\x01YSX":
+    addr, size = struct.unpack_from("<II", b, p+4)
+    end = p+12+size
+    marker, crc, delta = struct.unpack_from("<4sIi", b, end)
+    assert marker == b"\x02YSX" and delta == -size-24
+    assert crc == (zlib.crc32(b[p+4:end], 0xffffffff) ^ 0xffffffff)
+    s.append((addr, b[p+12:end]))
+    p = end+12
+assert len(s) == 14 and b[p:p+4] == b"\x06YSX" and not any(b[p+8:])
+count = a[0x6b9a]
+assert count == (33 if tag == "stock" else 40)
+tables = {u32(a, i)-0x48000 for i in (0x506c,0x59a4,0x5f58,0x6f14)}
+assert len(tables) == 1
+table = tables.pop()
+for i in range(count):
+    start = u32(a, table+4*i)-0x48000
+    assert 0 <= start < n
+    print(i+1, a[start:a.index(0,start)].decode("ascii"))
+if tag != "stock":
+    mem = {}
+    for j in range(288,320):
+        k = 4104*j
+        length, addr = struct.unpack_from("<II", s[10][1], k)
+        assert length == 4096
+        mem[addr] = s[10][1][k+8:k+4104]
+    body = b"".join(mem[0x8013ace0+j*4096] for j in range(13))
+    rows = [body[i*1304:(i+1)*1304] for i in range(40)]
+    assert len(set(rows)) == (36 if tag == "T1" else 37)
+    assert rows[37:40] == [rows[16],rows[19],rows[22]]
+    keys = []
+    for i in range(40):
+        key, index = struct.unpack_from("<II", body, 52320+i*8)
+        assert index == i
+        keys.append(key)
+        if i >= 33:
+            assert key.to_bytes(4,"big") == ("R4%02d" % (i+1)).encode()
+        if i == 0 or i >= 34:
+            dsp = u32(body, 52160+i*4)-0x8013ace0
+            panel = u32(a, table+i*4)-0x48000
+            assert 52640 <= dsp < len(body)
+            assert body[dsp:body.index(b"\n",dsp)] == a[panel:a.index(0,panel)]
+    assert len(set(keys)) == 40
+    print("37 record SHA-256",sha(rows[36]))
+    if tag == "T2":
+        assert rows[36] != rows[22]
+        hashes = [
+            "8172ddc6f0f4c6a4fe0b6aa054dd5a000807833740b3dc2d34950d5a403467e0",
+            "6502f4d393f11b3e8974368d7b1d7984a0dd2e11b39152e661be267a84517c01",
+            "70cbce0484e7f66131a30ecb2f0504e66e302279c05a6e73556c6e388d71230e",
+            "affd2c30f69b0a160624d18eb4f3c915d335b1018accd8b0a84371d4de7fa3e1",
+        ]
+        for i, w in enumerate((31,37,43,49)):
+            obj = u32(rows[36], w*4)
+            assert obj == 0x80147cc0+8*i
+            vt, ptr = struct.unpack_from("<II", body, obj-0x8013ace0)
+            assert vt == 0x808116f0
+            lut = b"".join(mem[ptr+k*4096] for k in range(4))
+            assert sha(lut) == hashes[i] and u32(rows[36], (w-1)*4) == 2048
+            print("Stage",i+1,hex(ptr),sha(lut))
+print("Readback passed", tag)
