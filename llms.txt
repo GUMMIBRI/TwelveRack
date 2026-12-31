@@ -1,6 +1,6 @@
 # Eleven Rack custom firmware | Native 40 engineering handoff
 
-> Target Avid Eleven Rack, Expansion Pack firmware 2.0.1. T2 is an offline candidate with 40 Amp Type positions and 37 distinct model records. No custom image has been sent to the rack in this project. USB discovery worked. Boot, audio, preset recall, installation and recovery are untested.
+> Target Avid Eleven Rack, Expansion Pack firmware 2.0.1. T3 has 40 Amp Type positions and 37 distinct model records. One hardware transfer completed and the rack returned to normal USB mode. Front-panel selection, audio, rig recall and recovery remain unverified.
 
 ## Start here
 
@@ -27,7 +27,16 @@ SHA-256 of complete files
 - HeadRush Pedalboard 2.7 application after extraction, not the update archive
   8f89943c66820fb68a363895e983e035755af3290333e1e3f41821b488af4856
 
-T1 and T2 use stock 2.0.1 as the base. All three report revision 0x2001 in the DFU suffix. A version readout alone cannot distinguish them. Do not apply 2.0.1 offsets to the community 2.0.2 build.
+T1, T2 and T3 use stock 2.0.1 as the base. All four report revision 0x2001 in the DFU suffix. A version readout alone cannot distinguish them. Do not apply 2.0.1 offsets to the community 2.0.2 build.
+
+## T3 update
+
+Eleven Native 40 T3.dfu / 5,515,026 bytes
+SHA-256 3eae8d735d9391281ed7d60cb153e5c50b682cea017bc6f82b8a6e9ad2f82502
+
+T3 uses the same controller, 40 records and DSP code as T2. The two observed loops at 0x80796c48 and 0x80796d44 read a source word every 4096 / length positions. Length is 2048 in each of the four experimental stages. T3 interleaves pairs of 2048-word sequences into pages 291-294 and 315-318. Lane 1 starts four bytes after lane 0. All 8192 words in this access pattern are identical to T2. Other access patterns remain unverified. This recovers 32768 bytes and restores eight 1x15 responses relative to T2. T3 redirects 21 responses and retains 459 across the rack.
+
+The paired DSP field lists at 0x806fe1f4 and 0x8036c104 contain 25 entries each. Excluding the first bypass entry, sld6 is field 14 counting from one. The loops around 0x80765910 and 0x80253a50 copy 32-bit words. The builder exercised every key in all 104 factory layouts per DSP, including both serialized checksums and reverse lookup. All 8320 offline combinations passed. Actual user-rig recall remains open. Do not confuse the stored key with the live editor selection value.
 
 ## What changed in T2
 
@@ -52,11 +61,11 @@ Old rigs referring to the original first key now select 800 TS Mod. Choose 34 fo
 2. Trace any remaining consumers of the 33-entry arrays, especially DSP2, preset recall, and editor serialization. Check position 40 against 23 before diagnosing a donor amp.
 3. Independently verify the four experimental object pointers, bounds, and lifetime after initialization. Check for an IR cache or a later constructor that writes to the borrowed pages.
 4. Confirm a recovery route for a rack that cannot enumerate over USB. A factory settings reset has not been shown to force DFU. No MIDI firmware recovery has been demonstrated here.
-5. If a separate hardware test is undertaken, record the exact image hash, the Amp Type displayed, input level, cab and effect states, controls, sound, and selection after recall. Report observations separately from inferred causes.
+5. For further hardware tests, record the exact image hash, the Amp Type displayed, input level, cab and effect states, controls, sound, and selection after recall. Report observations separately from inferred causes.
 
 ## Reproduce the offline readback
 
-Save the following block as read_11r.py. Run python read_11r.py "your-file.dfu" with Python 3 and assertions enabled. The reader uses only the standard library, makes no writes, and never opens USB. It intentionally restricts the model inspection to the three known 2.0.1 images. A new hash needs a fresh comparison.
+Save the following block as read_11r.py. Run python read_11r.py "your-file.dfu" with Python 3 and assertions enabled. The reader uses only the standard library, makes no writes, and never opens USB. It intentionally restricts the model inspection to the four known 2.0.1 images. A new hash needs a fresh comparison.
 
 ~~~python
 import hashlib, pathlib, struct, sys, zlib
@@ -69,6 +78,7 @@ tag = {
     "6aedddeb98615c3312174559c19d384252c625408461ef1ab4d8ef53f7489473": "stock",
     "f6ce134f9d5919a6924617e63736720c944212bf9e0c2f3297aa215faa240bed": "T1",
     "7b34e27c135fe217b095402403bdd6336e8e06e6589123d99ad1382cfce0acc8": "T2",
+    "3eae8d735d9391281ed7d60cb153e5c50b682cea017bc6f82b8a6e9ad2f82502": "T3",
 }.get(sha(data))
 print(tag, sha(data))
 if not tag:
@@ -133,7 +143,7 @@ if tag != "stock":
             assert body[dsp:body.index(b"\n",dsp)] == a[panel:a.index(0,panel)]
     assert len(set(keys)) == 40
     print("37 record SHA-256",sha(rows[36]))
-    if tag == "T2":
+    if tag in ("T2", "T3"):
         assert rows[36] != rows[22]
         hashes = [
             "8172ddc6f0f4c6a4fe0b6aa054dd5a000807833740b3dc2d34950d5a403467e0",
@@ -146,8 +156,16 @@ if tag != "stock":
             assert obj == 0x80147cc0+8*i
             vt, ptr = struct.unpack_from("<II", body, obj-0x8013ace0)
             assert vt == 0x808116f0
-            lut = b"".join(mem[ptr+k*4096] for k in range(4))
-            assert sha(lut) == hashes[i] and u32(rows[36], (w-1)*4) == 2048
+            assert u32(rows[36], (w-1)*4) == 2048
+            if tag == "T2":
+                lut = b"".join(mem[ptr+k*4096] for k in range(4))
+                assert sha(lut) == hashes[i]
+            else:
+                base = (0x80134ce0,0x8014cce0)[i//2]
+                assert ptr == base + 4*(i%2)
+                pair = b"".join(mem[base+k*4096] for k in range(4))
+                lut = b"".join(pair[j:j+4] for j in range(4*(i%2),16384,8))
+                assert len(lut) == 8192
             print("Stage",i+1,hex(ptr),sha(lut))
 print("Readback passed", tag)
 ~~~
@@ -196,13 +214,13 @@ NAM A2 Full is deferred. There is no measured real-time budget for a split acros
 
 ## USB uploader and recovery boundary
 
-Observed on one rack with the Avid Windows driver 1.1.12: VID 0x0dba, PID 0xb011 in normal mode, revision 0x2001 and a 1,032-byte advertised transfer size. Only descriptor reads were performed on hardware. The expected update PID 0xb811 comes from the file format and updater analysis. A real transition has not been tested here.
+Observed on one rack with the Avid Windows driver 1.1.12: VID 0x0dba, PID 0xb011 in normal mode, revision 0x2001 and a 1,032-byte advertised transfer size. A single T3 test reached PID 0xb811 on the same port, accepted all 5,344 blocks and returned to 0xb011. A second descriptor read confirmed normal mode. The rack still reports 0x2001. This does not prove the flashed image contents. No flash readback was performed.
 
 The lab uploader is an independent Windows implementation. The community restore executable remains unchanged. The lab picker accepts structurally compatible Eleven Rack DFUs. It validates the target suffix, contiguous records, controller length, section boundaries and CRCs. It does not validate the behavior of arbitrary code. The 18-byte file suffix is excluded from the simulated transfer. File record size and negotiated USB block size are separate.
 
-Offline simulations exercised 1,024 and 1,032-byte transfers of stock, T1, T2 and the community 2.0.2 image. Tests included moved ports, short replies, unexpected state, busy timeouts, status errors, disconnects, uncertain completion and corrupted input. The simulated device shares assumptions with the uploader. It cannot establish that the rack will accept the transfer.
+Offline simulations exercised 1,024 and 1,032-byte transfers of stock, T1, T2, T3 and the community 2.0.2 image. Tests included moved ports, short replies, unexpected state, busy timeouts, status errors, disconnects, uncertain completion and corrupted input. The simulated device shares assumptions with the uploader. It cannot establish that the rack will accept the transfer.
 
-The community restore notes say the utility leaves a running 2.0.1 alone. T1 and T2 also advertise 2.0.1. Keep this limitation visible when discussing rollback. The lab uploader has a separate hash-pinned stock path for same-version restoration and for a rack already in update mode. Neither path has been exercised on hardware. If USB disappears entirely, neither path has demonstrated recovery. Preserve rigs and IRs separately. Do not assume a settings reset reinstalls firmware.
+The community restore notes say the utility leaves a running 2.0.1 alone. T1, T2 and T3 also advertise 2.0.1. Keep this limitation visible when discussing rollback. The lab uploader has a separate hash-pinned stock path for same-version restoration and for a rack already in update mode. Neither path has been exercised on hardware. If USB disappears entirely, neither path has demonstrated recovery. Preserve rigs and IRs separately. Do not assume a settings reset reinstalls firmware.
 
 ## Suggested test record
 

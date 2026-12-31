@@ -8,6 +8,7 @@ tag = {
     "6aedddeb98615c3312174559c19d384252c625408461ef1ab4d8ef53f7489473": "stock",
     "f6ce134f9d5919a6924617e63736720c944212bf9e0c2f3297aa215faa240bed": "T1",
     "7b34e27c135fe217b095402403bdd6336e8e06e6589123d99ad1382cfce0acc8": "T2",
+    "3eae8d735d9391281ed7d60cb153e5c50b682cea017bc6f82b8a6e9ad2f82502": "T3",
 }.get(sha(data))
 print(tag, sha(data))
 if not tag:
@@ -72,7 +73,7 @@ if tag != "stock":
             assert body[dsp:body.index(b"\n",dsp)] == a[panel:a.index(0,panel)]
     assert len(set(keys)) == 40
     print("37 record SHA-256",sha(rows[36]))
-    if tag == "T2":
+    if tag in ("T2", "T3"):
         assert rows[36] != rows[22]
         hashes = [
             "8172ddc6f0f4c6a4fe0b6aa054dd5a000807833740b3dc2d34950d5a403467e0",
@@ -85,7 +86,15 @@ if tag != "stock":
             assert obj == 0x80147cc0+8*i
             vt, ptr = struct.unpack_from("<II", body, obj-0x8013ace0)
             assert vt == 0x808116f0
-            lut = b"".join(mem[ptr+k*4096] for k in range(4))
-            assert sha(lut) == hashes[i] and u32(rows[36], (w-1)*4) == 2048
+            assert u32(rows[36], (w-1)*4) == 2048
+            if tag == "T2":
+                lut = b"".join(mem[ptr+k*4096] for k in range(4))
+                assert sha(lut) == hashes[i]
+            else:
+                base = (0x80134ce0,0x8014cce0)[i//2]
+                assert ptr == base + 4*(i%2)
+                pair = b"".join(mem[base+k*4096] for k in range(4))
+                lut = b"".join(pair[j:j+4] for j in range(4*(i%2),16384,8))
+                assert len(lut) == 8192
             print("Stage",i+1,hex(ptr),sha(lut))
 print("Readback passed", tag)

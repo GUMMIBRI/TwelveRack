@@ -1,0 +1,84 @@
+{
+  "sha256": "3eae8d735d9391281ed7d60cb153e5c50b682cea017bc6f82b8a6e9ad2f82502",
+  "bytes": 5515026,
+  "stock_sha256": "6aedddeb98615c3312174559c19d384252c625408461ef1ab4d8ef53f7489473",
+  "declared_panel_bytes": 188696,
+  "panel_entries": 40,
+  "TI_lookup_tests": "40 keys, 40 names, both incoming key methods and invalid inputs passed",
+  "table_bytes": 52160,
+  "record_bytes": 1304,
+  "distinct_records": 37,
+  "amp_address_pairs": 18,
+  "mirrored_rigs": 104,
+  "dry_test_rigs": 8,
+  "original_rigs_unchanged": 96,
+  "retained_original_cab_responses": 459,
+  "FX_removed": 0,
+  "NAM": false,
+  "hardware_tested": false,
+  "audio_tested": false,
+  "updater_acceptance_tested": false,
+  "cab_redirects_1x15": {
+    "position 1 column 1": 15,
+    "position 2 column 1": 11,
+    "position 3 column 1": 7,
+    "position 4 column 1": 8,
+    "position 5 column 1": 8,
+    "position 6 column 1": 11,
+    "position 9 column 1": 15,
+    "position 10 column 1": 15,
+    "position 12 column 1": 11,
+    "position 13 column 1": 15,
+    "position 14 column 1": 11,
+    "position 3 column 2": 7,
+    "position 5 column 2": 4,
+    "position 6 column 2": 2,
+    "position 8 column 2": 4,
+    "position 9 column 2": 15,
+    "position 10 column 2": 15,
+    "position 11 column 2": 2,
+    "position 12 column 2": 2,
+    "position 13 column 2": 1,
+    "position 14 column 2": 15
+  },
+  "experiment": "Same 40 records as T2. Position 37 uses two pairs of interleaved four-byte values.",
+  "source_tables": [
+    {
+      "index": 31,
+      "hr_offset": "0x3308000",
+      "rack_exact": false,
+      "sha256": "8172ddc6f0f4c6a4fe0b6aa054dd5a000807833740b3dc2d34950d5a403467e0"
+    },
+    {
+      "index": 37,
+      "hr_offset": "0x330c000",
+      "rack_exact": false,
+      "sha256": "6502f4d393f11b3e8974368d7b1d7984a0dd2e11b39152e661be267a84517c01"
+    },
+    {
+      "index": 43,
+      "hr_offset": "0x3310000",
+      "rack_exact": false,
+      "sha256": "70cbce0484e7f66131a30ecb2f0504e66e302279c05a6e73556c6e388d71230e"
+    },
+    {
+      "index": 49,
+      "hr_offset": "0x3314000",
+      "rack_exact": false,
+      "sha256": "affd2c30f69b0a160624d18eb4f3c915d335b1018accd8b0a84371d4de7fa3e1"
+    }
+  ],
+  "T2_bytes_reclaimed": 32768,
+  "source_words_compared": 8192,
+  "source_stride": 2,
+  "corruptions_rejected": 4,
+  "rig_check": {
+    "field_count_including_bypass": 25,
+    "amp_key_field_ordinal_without_bypass": 14,
+    "mirrored_directories": 2,
+    "rigs_per_directory": 104,
+    "keys_per_rig": 40,
+    "passed_serialization_checks": 8320,
+    "device_recall_tested": false
+  }
+}
