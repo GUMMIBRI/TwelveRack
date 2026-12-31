@@ -5,6 +5,7 @@ data = pathlib.Path(sys.argv[1]).read_bytes()
 sha = lambda buf: hashlib.sha256(buf).hexdigest()
 u32 = lambda buf, pos: struct.unpack_from("<I", buf, pos)[0]
 tag = {
+    "8d2aa672c46db00882cab3f93b78dd5220352ea3fc7ff5c8e76286ec185a3068": "T6",
     "e5ab3be251c02f3aae12a3dae9e125b86b967ba2550864bced0955ec1f9a02c8": "T5",
     "6aedddeb98615c3312174559c19d384252c625408461ef1ab4d8ef53f7489473": "stock",
     "f6ce134f9d5919a6924617e63736720c944212bf9e0c2f3297aa215faa240bed": "T1",
@@ -59,12 +60,16 @@ if tag != "stock":
         mem[addr] = s[10][1][k+8:k+4104]
     body = b"".join(mem[0x8013ace0+j*4096] for j in range(13))
     rows = [body[i*1304:(i+1)*1304] for i in range(40)]
-    assert len(set(rows)) == {"T1":36, "T2":37, "T3":37, "T4":38, "T5":40}[tag]
-    if tag == "T5":
+    assert len(set(rows)) == {"T1":36, "T2":37, "T3":37, "T4":38, "T5":40,"T6":40}[tag]
+    front=tag in ("T5","T6")
+    if front:
         assert sha(rows[6])=="d55a51a13b951619f8ddc963f831b8dea5449a95ff297467d0b231b7844f633b"
         assert sha(rows[3])=="9aa7bb84b1a9ec4fd5ac3065d7c552cf9ebc3b9ffeb09863b918dd664a6f5e21"
         assert u32(rows[1],43*4)==u32(rows[1],49*4)
         for i,(r,w) in enumerate(((1,37),(1,43),(2,37),(2,43))):
+            if tag=="T6" and (r,w)==(2,43):
+                assert u32(rows[r],w*4)==u32(rows[22],w*4)==0x80226d7c
+                continue
             obj=u32(rows[r],w*4)
             assert obj==0x80147ca0+8*i
             vt,ptr=struct.unpack_from("<II",body,obj-0x8013ace0)
@@ -76,7 +81,7 @@ if tag != "stock":
         assert sha(rows[37])=="d55a51a13b951619f8ddc963f831b8dea5449a95ff297467d0b231b7844f633b"
         assert struct.unpack_from("<II",rows[37],26*4)==(0x8029cae0,0x8029cad8)
         assert rows[37]!=rows[15]
-    elif tag != "T5":
+    elif not front:
         assert rows[37]==rows[16]
     keys = []
     for i in range(40):
@@ -85,15 +90,15 @@ if tag != "stock":
         keys.append(key)
         if i >= 33:
             assert key.to_bytes(4,"big") == ("R4%02d" % (i+1)).encode()
-        if (i < 7 if tag=="T5" else i == 0 or i >= 34):
+        if (i < 7 if front else i == 0 or i >= 34):
             dsp = u32(body, 52160+i*4)-0x8013ace0
             panel = u32(a, table+i*4)-0x48000
             assert 52640 <= dsp < len(body)
             assert body[dsp:body.index(b"\n",dsp)] == a[panel:a.index(0,panel)]
     assert len(set(keys)) == 40
-    pv=3 if tag=="T5" else 36
+    pv=3 if front else 36
     print(pv+1,"record SHA-256",sha(rows[pv]))
-    if tag in ("T2", "T3", "T4","T5"):
+    if tag in ("T2", "T3", "T4","T5","T6"):
         assert rows[pv] != rows[22]
         hashes = [
             "8172ddc6f0f4c6a4fe0b6aa054dd5a000807833740b3dc2d34950d5a403467e0",
@@ -112,10 +117,25 @@ if tag != "stock":
                 assert sha(lut) == hashes[i]
             else:
                 base = (0x80134ce0,0x8014cce0)[i//2]
-                if tag=="T5":base=(0x80132ce0,0x80147ce0)[i//2]
+                if front:base=(0x80132ce0,0x80147ce0)[i//2]
                 assert ptr == base + 4*(i%2)
                 pair = b"".join(mem[base+k*4096] for k in range(4))
                 lut = b"".join(pair[j:j+4] for j in range(4*(i%2),16384,8))
                 assert len(lut) == 8192
             print("Stage",i+1,hex(ptr),sha(lut))
+if tag=="T6":
+    assert all(a[i]==40 for i in (0x8f22,0x992c,0xb33a,0xb4a4,0xc900,0xc914,0xc95a,0xc96c,0xc9c8,0xa86e,0xadd2,0xb4b8))
+    # Independent search of the two embedded factory banks.
+    for number in (1,2,3,4,5,6,7,23):
+        address = u32(a,table+4*(number-1))-0x48000
+        header=(b'%02d '%number + a[address:a.index(0,address)]).ljust(28,b'\0')
+        assert b.count(header)==2
+        pos=-1
+        for copy in range(2):
+            pos=b.index(header,pos+1)
+            rig=b[pos-12:pos-8+4*u32(b,pos-12)]
+            assert u32(rig,8)==(~zlib.crc32(rig[12:])&0xffffffff)
+            for field,value in [(b'sld6',keys[number-1]),(b'sldJ',0),(b'sldK',5),(b'sldL',1),(b'sldM',1),(b'sldN',0x80000000)]:
+                assert field+struct.pack('>I',value) in rig
+    print('T6 controller counts and cabinet settings in both factory banks passed')
 print("Readback passed", tag)

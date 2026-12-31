@@ -51,3 +51,15 @@ Set `RACK_VH4` to your local VH4_MudKiller.nam. The builder checks the exact inp
 ```
 
 [vhfit.py](vhfit.py) measures 22 levels at three frequencies and fits normalized compression with a saturating function. It tests the remaining alternating levels before blending the shape into two existing rack transfer curves. The result is a static experiment. The driver, benchmark helper, model weights and firmware are excluded from the repository. See the [T5 guide](../results/t5.md) for slot changes and tradeoffs.
+
+## T6 selector and cabinet test
+
+Start with a verified T5 in out and the same local sources. Install Unicorn in the builder's Python environment. The test runs isolated controller functions without device access.
+
+```powershell
+& $py -m pip install unicorn==2.1.4
+& $py builder/t6.py
+& $py read_11r.py 'out/Eleven Native 40 T6.dfu'
+```
+
+See the [T6 guide](../results/t6.md) for test conditions. Physical panel operation and audio are unverified.

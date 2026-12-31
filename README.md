@@ -5,7 +5,15 @@ Independent firmware research for the **Avid Eleven Rack**. We're testing whethe
 [Engineering handoff](llms.txt) · [Offline builder](builder/README.md) · [USB uploader](uploader/README.md) · [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)
 
 > [!WARNING]
-> **Experimental.** [One T3 USB transfer](results/t3-usb.md) completed and the rack returned to normal USB mode. A tester found and played **800 TS Mod** at position 01 on T3. T5 also completed a USB transfer and returned in normal mode. T5 audio, positions above 33, preset recall and recovery still need confirmation. An incorrect firmware write can prevent startup. The repository contains no firmware downloads.
+> **Experimental.** [One T3 USB transfer](results/t3-usb.md) completed and the rack returned to normal USB mode. A tester found and played **800 TS Mod** at position 01 on T3. T5 also completed a USB transfer and returned in normal mode. The tester heard all seven T5 replacements. The menu still ended at DC Bass. T6 has only been checked offline. Physical selection above 33, preset recall and recovery remain unverified. An incorrect firmware write can prevent startup. The repository contains no firmware downloads.
+
+## T6 · Testing the selector and cabinet defaults
+
+The T5 menu still scaled the knob to 33 choices. In isolated emulation the revised controller reaches 40. The first physical check is whether **DC Bass (33) advances to Tweed Lux (34)** and continues through Black Mini (40).
+
+The tester reported a wobble and harsh attacks on VH4 Mud X, and less gain than expected on 5150 II X. T6 softens the VH4 processing and increases small-signal drive on the 5150. The eight factory test rigs use the 4×12 Classic 30 with Dyn 57. Existing user rigs keep their own settings.
+
+[Listening guide](results/t6.md) · [Slot map](results/t6-slots.csv) · [Offline checks](results/t6-checks.json)
 
 ## T5 · Seven amps at the front
 
@@ -36,7 +44,7 @@ With Python 3, run the read-only checker on a local file. It needs no packages o
 python read_11r.py "your-file.dfu"
 ```
 
-It recognizes the exact stock 2.0.1, T1 through T5 hashes documented in [llms.txt](llms.txt). It checks the controller, DSP sections and menu labels. For the experimental images it also compares the amp records and keys. Unknown files stop before model offsets are applied. The [T1](results/t1-checks.json) and [T2](results/t2-checks.json) reports include additional simulations from the build process.
+It recognizes the exact stock 2.0.1, T1 through T6 hashes documented in [llms.txt](llms.txt). It checks the controller, DSP sections and menu labels. For the experimental images it also compares the amp records and keys. Unknown files stop before model offsets are applied. The [T1](results/t1-checks.json) and [T2](results/t2-checks.json) reports include additional simulations from the build process.
 
 ## Where a second pair of eyes would help
 
@@ -48,6 +56,6 @@ Please share a file hash and a minimal reproduction in issues. Leave firmware, d
 
 ## Related work
 
-Thanks to the [Eleven Rack community project](https://github.com/kdbo/elevenrack-community) for its public work on user IRs and [stock restoration](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md). Its restore utility leaves a running 2.0.1 alone. All five experiments also advertise 2.0.1, so that utility cannot be assumed to roll them back.
+Thanks to the [Eleven Rack community project](https://github.com/kdbo/elevenrack-community) for its public work on user IRs and [stock restoration](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md). Its restore utility leaves a running 2.0.1 alone. All six experiments also advertise 2.0.1, so that utility cannot be assumed to roll them back.
 
 Twelve Rack is independent of Avid, HeadRush, M-Audio and the community project. All product names belong to their respective owners.

@@ -18,7 +18,11 @@ def validate(img,labels,experiment=None):
     ctrl,data=split(img)
     walk(data)
     n=panel.check_frame(ctrl)
-    assert all(ctrl[p]==a[p] for p in range(0x2e02c) if p not in {8,9,10,11,0x6b9a} and all(not k<=p<k+4 for k in panel.REFS.values()))
+    expected_panel=(experiment or {}).get('panel_image')
+    if expected_panel is None:
+        assert all(ctrl[p]==a[p] for p in range(0x2e02c) if p not in {8,9,10,11,0x6b9a} and all(not k<=p<k+4 for k in panel.REFS.values()))
+    else:
+        assert ctrl==expected_panel
     assert ctrl[0x6b9a]==40
     seg,end=parts(data)
     inner,stop=parts(seg[8][1][4:],True)
@@ -111,7 +115,10 @@ def validate(img,labels,experiment=None):
             row=keys.index(val(amp,b'sld6'))
             if i<8:
                 assert row==factory_order[i]
-                assert val(amp,b'sldJ')==1 and val(amp,b'sld5')==0
+                cab=(experiment or {}).get('cab')
+                assert val(amp,b'sldJ')==int(cab is None) and val(amp,b'sld5')==0
+                if cab:
+                    assert all(val(amp,key)==value for key,value in cab.items())
                 assert all(val(item,b'bypa')==1 for item in g if b'bypa' in item)
                 assert blob[12:40].rstrip(b'\0').decode()==f'{row+1:02d} '+labels[row]
             else:assert blob==before
@@ -128,7 +135,7 @@ def validate(img,labels,experiment=None):
     report=dict(sha256=sha(img),bytes=len(img),stock_sha256=sha(f),declared_panel_bytes=n,
                 panel_entries=40,TI_lookup_tests=buf.getvalue().splitlines()[-1],
                 table_bytes=52160,record_bytes=1304,distinct_records=distinct,amp_address_pairs=18,
-                mirrored_rigs=104,dry_test_rigs=8,original_rigs_unchanged=96,
+                mirrored_rigs=104,dry_test_rigs=0 if (experiment or {}).get('cab') else 8,original_rigs_unchanged=96,
                 retained_original_cab_responses=480-len(owned),FX_removed=0,NAM=False,
                 hardware_tested=False,audio_tested=False,updater_acceptance_tested=False)
     return rows,report
