@@ -1,5 +1,9 @@
 # Twelve Rack and Twelve Edit credits
 
+Special thanks to the **Eleven Rack Users** Facebook group. Your shared rigs, troubleshooting tips and feedback help other players get more out of their racks.
+
+[Original editors, Avid drivers, archived manual and stock recovery resources](https://github.com/GUMMIBRI/TwelveRack#original-editors-drivers-and-stock-firmware)
+
 - **[Charles Wardick](https://github.com/CharlesWardick/Eleven-Edit)** created Eleven Edit. Twelve Edit is a fork of his editor, including the original interface, rig editing, MIDI transport and Java bridge. The upstream MIT license and acknowledgment request are preserved in LICENSE and NOTICE.
 - **[Guillaume Schmid](https://sites.google.com/site/elevenhack/)** developed ElevenHack and documented earlier Eleven Rack SysEx work. Charles credits that work as a conceptual reference for Eleven Edit's independent implementation.
 - **[Koen de Boeve / kdbo](https://github.com/kdbo/elevenrack-community)** published independent Eleven Rack community work on user IRs and [restoring stock firmware](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md). We credit that project as a research reference. It is maintained separately.

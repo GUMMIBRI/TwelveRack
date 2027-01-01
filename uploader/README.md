@@ -13,6 +13,8 @@ Custom firmware can be written directly over the current firmware. Stock is neve
 
 ## Recovery
 
+[Stock 2.0.1 resources and original editors](../README.md#original-editors-drivers-and-stock-firmware) · The linked community restore utility runs separately. Its installer cannot be used in the DFU file picker.
+
 All writes require a verified stock 2.0.1 image available for recovery. The personal build embeds your own verified copy. Keep this build private. The shareable EXE contains no firmware. It looks for a previously saved copy, then for `Eleven Rack 2.0.1 - Stock.dfu` beside the app, in its Stock recovery subfolder or in the user's Downloads folder. **Locate stock** accepts any filename with the verified stock hash and saves a copy in %LOCALAPPDATA%\Twelve Rack\Flasher. Selecting Locate stock never writes the rack.
 
 If the rack starts in update mode, only verified stock recovery is offered. The app cannot guarantee recovery. An invalid or interrupted update can prevent the rack from booting or appearing over USB. On an error, keep power and USB connected, review the log and avoid blind retries. Transfer logs are under %LOCALAPPDATA%\Twelve Rack\Flasher\Logs. Redact device paths before sharing.

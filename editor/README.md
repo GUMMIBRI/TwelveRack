@@ -2,6 +2,8 @@
 
 [Credits and acknowledgments](CREDITS.md) · Charles Wardick’s Eleven Edit · Guillaume Schmid’s ElevenHack · Koen de Boeve’s independent community research
 
+Thanks to the **Eleven Rack Users** Facebook group for sharing rigs and advice. [Original editors, Avid drivers, archived manual and stock recovery resources](https://github.com/GUMMIBRI/TwelveRack#original-editors-drivers-and-stock-firmware)
+
 [Download the portable Windows x64 preview](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.2) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
 
 [Twelve Rack research](https://github.com/GUMMIBRI/TwelveRack) · [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)

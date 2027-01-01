@@ -4,6 +4,8 @@ Firmware, a USB flasher and a MIDI editor for the **Avid Eleven Rack**.
 
 [Credits and acknowledgments](editor/CREDITS.md) · Charles Wardick’s Eleven Edit · Guillaume Schmid’s ElevenHack · Koen de Boeve’s Eleven Rack community research
 
+Special thanks to the **Eleven Rack Users** Facebook group for sharing rigs, troubleshooting tips and feedback that keep these racks useful.
+
 | Download | What to do |
 |---|---|
 | [Twelve Edit Preview 2 · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.2) | Extract the whole ZIP, launch Twelve Edit.exe and choose **Stock Eleven Rack** or **Custom firmware**. Stock needs no file. Browse offline or connect for MIDI editing. |
@@ -14,6 +16,17 @@ Firmware, a USB flasher and a MIDI editor for the **Avid Eleven Rack**.
 
 > [!WARNING]
 > **Experimental.** Back up rigs, mute outputs and keep your own stock 2.0.1 recovery file. A failed write can prevent startup. Recovery depends on USB detection. Close MIDI editors before flashing.
+
+## Original editors, drivers and stock firmware
+
+- [Avid Eleven Rack Editor and documentation](https://kb.avid.com/pkb/articles/en_US/Knowledge/Eleven-Rack-Editor) · [Avid drivers and supported operating systems](https://kb.avid.com/pkb/articles/download/Eleven-Rack-Drivers)
+- [Charles Wardick’s original Eleven Edit releases](https://github.com/CharlesWardick/Eleven-Edit/releases) · [ElevenHack by Guillaume Schmid](https://sites.google.com/site/elevenhack/)
+- [Eleven Rack User Guide on the Internet Archive](https://archive.org/details/manualzilla-id-6690951)
+- [Koen de Boeve’s 2.0.1 restore utility](https://github.com/kdbo/elevenrack-community/releases/tag/restore-v2.0.1-r2) · [Read the recovery limits first](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md)
+
+**Using stock firmware?** Choose **Stock Eleven Rack** in Twelve Edit Preview 2. You can use the editor without downloading or installing firmware.
+
+**Looking for a stock DFU?** The community utility contains firmware and runs its own restore process. Twelve Rack Flasher's **Locate stock** requires a separate verified `.dfu` file. The ZIP and executable cannot be selected there. We have no verified standalone 2.0.1 DFU link on Archive.org. [Check your own copy](#inspect-your-own-file).
 
 ## Twelve Edit
 
