@@ -42,7 +42,7 @@
     }
     check(d.u(p)===0x58535906 && !dsp.subarray(p+8).some(Boolean),'Invalid DSP end.');
     const count=arm[0x6b9a],table=a.u(0x506c)-0x48000;
-    check([33,40].includes(count) && table>=0x205c4 && table+count*4<=n-4 &&
+    check([33,40,64].includes(count) && table>=0x205c4 && table+count*4<=n-4 &&
        [0x59a4,0x5f58,0x6f14].every(pos=>a.u(pos)===table+0x48000),'Unsupported amp table.');
     const entries=Array.from({length:count},(_,i)=>{
       const pos=a.u(table+4*i)-0x48000;
@@ -56,7 +56,7 @@
       return {count,entries,expanded:false};
     }
     check([0x8f22,0x992c,0xb33a,0xb4a4,0xc900,0xc914,0xc95a,0xc96c,0xc9c8].every(x=>arm[x]===count),
-      'This build contains 40 records but lacks the expanded selector. Use T6, T7 or T8.');
+      'This build contains '+count+' records but lacks the expanded selector. Choose a supported build from T6 onward.');
     // Decode the controller's Thumb BL targets to locate its profile and feedback maps.
     function map(offset,skip,first){
       const x=a.h(offset),y=a.h(offset+2);
@@ -65,30 +65,33 @@
       check(start>=0x2e02c && start+skip+count<=n-4 && a.h(start)===first,'Unknown control table.');
       return arm.subarray(start+skip,start+skip+count);
     }
-    const profiles=map(0x11db4,24,0xb401), feedback=map(0xc916,16,0x2828);
+    const profiles=map(0x11db4,24,0xb401), feedback=map(0xc916,16,0x2800|count);
     for(const copy of [map(0x12110,24,0xb401),map(0x1295c,24,0xb401),
-        map(0x110dc,16,0x2b28),map(0x12850,24,0x4804)]) {
+        map(0x110dc,16,0x2b00|count),map(0x12850,24,0x4804)]) {
       check(profiles.every((v,i)=>v===copy[i]&&v<33),'Inconsistent amp control profiles.');
     }
-    const other=map(0xc970,16,0x2828);
+    const other=map(0xc970,16,0x2800|count);
     check(feedback.every((v,i)=>v===other[i] && (v*count>>7)===i),'Inconsistent amp selection.');
-    const r=view(ram),base=0x8013ace0, body=new Uint8Array(4096*13),pages=new Set();
+    // DSP1 stores the model rows, name pointers and key/index pairs on contiguous
+    // 1x15 response pages. Both layouts start at page 297.
+    const keyOffset=count*(1304+4),pageCount=Math.ceil((keyOffset+8*count)/4096);
+    const r=view(ram),base=0x8013ace0,body=new Uint8Array(4096*pageCount),pages=new Set();
     for(let page=288;page<320;page++){
       const pos=page*4104, address=r.u(pos+4)-base;
       if(address<0||address>=body.length)continue;
       check(r.u(pos)===4096 && address%4096===0 && !pages.has(address),'Invalid amp data pages.');
       pages.add(address);body.set(ram.subarray(pos+8,pos+4104),address);
     }
-    check(pages.size===13,'Incomplete amp data.');
+    check(pages.size===pageCount,'Incomplete amp data.');
     const keySet=new Set(),mem=view(body);
     entries.forEach((e,i)=>{
-      const k=52320+8*i;
+      const k=keyOffset+8*i;
       e.id=mem.u(k);e.profile=profiles[i];e.v0=(feedback[i]+64)&127;
       check(mem.u(k+4)===i&&!keySet.has(e.id),'Invalid rig ID table.');
       keySet.add(e.id);
     });
     return {count,entries,expanded:true};
   }
-  if(typeof module!=='undefined'&&module.exports)module.exports={parse};
+  if(typeof module!=='undefined'&&module.exports)module.exports={parse,crc};
   else root.RackFirmware={parse};
 })(globalThis);

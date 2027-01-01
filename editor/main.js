@@ -1016,9 +1016,10 @@ function killBridge(callback) {
 ipcMain.handle('get-bridge-status', function() { return bridgeStatus; });
 ipcMain.handle('quit-app', function() { app.quit(); });
 ipcMain.handle('restart-bridge', function() {
+  if(!live)return false;
   return new Promise(function(resolve) {
     killBridge(function() {
-      setTimeout(function() { launchBridge(); resolve(true); }, 300);
+      setTimeout(function() { if(live)launchBridge(); resolve(live); }, 300);
     });
   });
 });
@@ -1379,9 +1380,10 @@ function createSplashWindow() {
     frame: false,
     show: true,
     alwaysOnTop: true,
-    backgroundColor: '#0e0e0e',
+    backgroundColor: '#13171d',
     webPreferences: {
       preload:          path.join(__dirname, 'preload.js'),
+      additionalArguments: startupTimeoutSec ? ['--ee-startup-timeout-sec=' + startupTimeoutSec] : [],
       contextIsolation: true,
       nodeIntegration:  false,
     }
@@ -1413,7 +1415,7 @@ ipcMain.on('app-ready', function() {
   // specifically: show the main window, give the compositor one paint
   // cycle to actually put it on screen, THEN close the splash — instead of
   // both happening back-to-back with no gap for Windows to catch up.
-  if (mainWindow) mainWindow.show();
+  if (mainWindow && live) mainWindow.show();
   if (splashWindow) {
     const s = splashWindow;
     setTimeout(function() { s.close(); }, 120);
@@ -1422,36 +1424,134 @@ ipcMain.on('app-ready', function() {
 });
 
 const {loadMap,stockMap,restoreMap}=require('./src/js/twelve-load');
-let selectedMap=null, live=false;
-function chooseMap(file) {
+let selectedMap=null, selectedSource=null, live=false;
+let irDraft=null;
+ipcMain.handle('twelve-ir',async(e,op,{i,j,name,files}={})=>{
+  if(e.sender!==toolWindow?.webContents || !toolMap?.ir)return {error:'Open a T10, T11, T12 or T13 IR file offline first.'};
   try {
-    selectedMap=loadMap(file);
-    storeSet('ampSource',{mode:'file',file:path.resolve(file),digest:selectedMap.digest});
-  }
-  catch(error) { selectedMap={error:error.message}; }
-  return selectedMap;
-}
-ipcMain.on('twelve-map', e=>{e.returnValue=selectedMap;});
-ipcMain.handle('twelve-stock', e=>{
-  if(live || e.sender!==mainWindow.webContents) return null;
-  selectedMap=stockMap();
-  storeSet('ampSource',{mode:'stock'});
-  return selectedMap;
+    const api=require('./src/js/ir-bank');
+    if(!irDraft || irDraft.digest!==toolMap.digest){
+      irDraft=api.fromFile(toolSource.file);
+      if(irDraft.digest!==toolMap.digest)throw Error('DFU changed on disk. Reopen it first.');
+    }
+    const bank=irDraft;
+    switch(op){
+      case 'read':break;
+      case 'add':{
+        const picked=await dialog.showOpenDialog(toolWindow,{title:'Place WAVs starting at IR '+(i+1),
+          properties:['openFile','multiSelections'],filters:[{name:'Mono WAV',extensions:['wav']}]});
+        if(!picked.canceled)bank.replace(i,picked.filePaths);
+        break;
+      }
+      case 'drop':bank.importBytes(i,files);break;
+      case 'swap':bank.swap(i,j);break;
+      case 'name':bank.rename(i,name);break;
+      case 'undo':bank.back();break;
+      case 'discard':irDraft=null;return toolMap.ir;
+      case 'wav':
+      case 'save':{
+        const wav=op==='wav',ext=wav?'wav':'dfu';
+        const result=await dialog.showSaveDialog(toolWindow,{title:wav?'Export IR at 48 kHz':'Export a new firmware and matching labels',
+          defaultPath:wav?'IR-'+(i+1)+'.wav':toolMap.version+' - My IRs.dfu',filters:[{name:ext.toUpperCase(),extensions:[ext]}]});
+        if(!result.canceled){
+          const file=result.filePath;
+          if(wav){
+            if(path.extname(file).toLowerCase()!=='.wav')throw Error('Use a .wav filename.');
+            require('fs').writeFileSync(file,bank.wav(i),{flag:'wx'});
+          }else{
+            api.save(bank,file);
+            irDraft=null;
+            return {saved:browseMap(file)};
+          }
+        }
+        break;
+      }
+      default:throw Error('Unsupported IR operation');
+    }
+    return bank.state();
+  } catch(err){return {error:err.message};}
 });
+let toolWindow=null, toolMap=null, toolSource=null, changingMode=false;
+function editorPage(){
+  return mainWindow.loadFile(path.join(__dirname,'src/index.html'),{query:{mode:live?'live':'offline'}});
+}
+function sourceOf(file,map){
+  return file ? {mode:'file',file:path.resolve(file),digest:map.digest} : {mode:'stock'};
+}
+function browseMap(file){
+  try{
+    const map=file?loadMap(file):stockMap();
+    toolSource=sourceOf(file,map);
+    toolMap=map;
+    irDraft=null;
+    return map;
+  }catch(err){return {error:err.message};}
+}
+ipcMain.on('twelve-map', e=>{
+  e.returnValue=e.sender===toolWindow?.webContents?toolMap:selectedMap;
+});
+ipcMain.handle('twelve-tools',async(e,tool)=>{
+  if(e.sender!==mainWindow?.webContents||changingMode)return;
+  if(toolWindow){toolWindow.focus();return;}
+  toolMap=selectedMap;
+  toolSource=selectedSource;
+  irDraft=null;
+  const win=new BrowserWindow({parent:mainWindow,modal:true,show:false,width:1110,height:735,minWidth:840,minHeight:550,
+    autoHideMenuBar:true,backgroundColor:'#111',webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false}});
+  toolWindow=win;
+  win.setMenu(null);
+  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  win.on('close',ev=>{
+    if(irDraft?.state().dirty && dialog.showMessageBoxSync(win,{type:'question',message:'Discard unsaved IR changes?',buttons:['Keep editing','Discard'],defaultId:0,cancelId:0})!==1) ev.preventDefault();
+  });
+  win.on('closed',()=>{toolWindow=null;toolSource=null;toolMap=null;irDraft=null;});
+  await win.loadFile(path.join(__dirname,'src/firmware.html'),{query:{tool:tool==='ir'?'ir':'browser',session:live?'live':'offline'}});
+  if(!win.isDestroyed())win.show();
+});
+ipcMain.handle('twelve-stock', e=>e.sender===toolWindow?.webContents?browseMap(null):null);
 ipcMain.handle('twelve-open', async e=>{
-  if(live || e.sender!==mainWindow.webContents) return null;
-  const result=await dialog.showOpenDialog(mainWindow,{title:'Choose installed Eleven Rack firmware',
+  if(e.sender!==toolWindow?.webContents)return null;
+  const result=await dialog.showOpenDialog(toolWindow,{title:'Choose Eleven Rack firmware',
     properties:['openFile'],filters:[{name:'Eleven Rack firmware',extensions:['dfu']}]});
-  if(result.canceled || live) return null;
-  return chooseMap(result.filePaths[0]);
+  if(result.canceled||e.sender!==toolWindow?.webContents)return null;
+  return browseMap(result.filePaths[0]);
+});
+ipcMain.handle('twelve-apply-map',async e=>{
+  if(live||changingMode||e.sender!==toolWindow?.webContents||!toolMap?.entries||irDraft?.state().dirty)return;
+  const checked=restoreMap(toolSource);
+  if(!checked?.entries)return {error:checked?.error||'Reopen the firmware file.'};
+  selectedMap=checked;
+  selectedSource=toolSource;
+  storeSet('ampSource',selectedSource);
+  toolWindow.close();
+  await editorPage();
+});
+ipcMain.handle('twelve-close-tools', e=>{if(e.sender===toolWindow?.webContents)toolWindow.close();});
+ipcMain.handle('twelve-offline',async e=>{
+  if(!live||changingMode||toolWindow||![splashWindow?.webContents,mainWindow?.webContents].includes(e.sender))return;
+  changingMode=true;
+  live=false;
+  stopWatchdog();
+  killAllAudioHelpers();
+  const splash=splashWindow;
+  splashWindow=null;
+  splash?.close();
+  try{
+    await editorPage();
+    mainWindow?.show();
+    await new Promise(resolve=>killBridge(resolve));
+  } finally {changingMode=false;}
 });
 ipcMain.handle('twelve-connect', e=>{
-  if(live || e.sender!==mainWindow.webContents || !selectedMap?.entries) return;
+  if(!selectedMap?.entries||selectedMap.warning)return {error:'Select the firmware in Tools first.'};
+  if(live||toolWindow||changingMode||e.sender!==mainWindow.webContents)return {error:'Please wait for the editor to finish switching.'};
+  const check=restoreMap(selectedSource);
+  if(!check?.entries)return {error:check?.error||'Reopen your firmware map first.'};
   live=true;
   mainWindow.hide();
-  launchBridge();
   createSplashWindow();
-  mainWindow.loadFile(path.join(__dirname,'src/index.html'));
+  launchBridge();
+  editorPage();
 });
 
 function createWindow() {
@@ -1486,14 +1586,12 @@ function createWindow() {
   });
   if (startupTimeoutSec) logWrite('Startup timeout override /T' + startupTimeoutSec + ' active — connect gate + firmware check widened to ' + startupTimeoutSec + 's');
 
-  mainWindow.loadFile(path.join(__dirname,'src/firmware.html')).then(async()=>{
-    mainWindow?.show();
-    if (!macCheck) return;
+  editorPage().then(async()=>{
+    if(!macCheck){mainWindow?.show();return;}
     const rows=await mainWindow.webContents.executeJavaScript(`(async()=>{
-      if(!window.electronAPI.isMac || document.querySelector('#welcome').hidden) return -1;
-      await document.querySelector('#start-stock').onclick();
-      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
-      return Array.from(document.querySelectorAll('#list button')).filter(b=>b.offsetWidth>0).length;
+      if(!window.electronAPI.isMac)return -1;
+      for(let i=0;i<50&&!document.querySelector('#amp-select').value;i++) await new Promise(r=>setTimeout(r,100));
+      return document.querySelector('#amp-select').options.length-1;
     })()`);
     console.log('Packaged stock amp rows',rows);
     app.exit(rows===33 ? 0 : 1);
@@ -1547,8 +1645,18 @@ app.whenReady().then(function() {
   initLog();
   logWrite('Launch argv: [' + process.argv.join('] [') + ']  /AUDIOON=' + audioAutoStart);
   const file=process.argv.slice(1).find(a=>/\.dfu$/i.test(a));
-  if (file) chooseMap(file);
-  else selectedMap=restoreMap(storeGet('ampSource',null));
+  selectedSource=storeGet('ampSource',null)||{mode:'stock'};
+  try{
+    selectedMap=file?loadMap(file):restoreMap(selectedSource);
+    if(file){
+      selectedSource=sourceOf(file,selectedMap);
+      storeSet('ampSource',selectedSource);
+    }
+  }catch(err){selectedMap={error:err.message};}
+  if(!selectedMap?.entries){
+    selectedMap={...stockMap(),warning:selectedMap?.error||'Choose a firmware map.'};
+    selectedSource={mode:'stock'};
+  }
   createWindow();
 });
 

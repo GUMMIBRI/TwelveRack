@@ -1,16 +1,12 @@
-Twelve Edit | Windows x64 | Preview 2
+Twelve Edit | Windows x64 | Preview 5
 Based on Eleven Edit by Charles Wardick, with thanks to Guillaume Schmid.
 Thanks to Koen de Boeve for independent Eleven Rack community research.
 See CREDITS.md for project roles, source links and third-party acknowledgments.
 
 Extract the whole ZIP into a writable folder before starting Twelve Edit.exe.
 The included Java runtime works within this folder. No install is needed.
-Choose Stock Eleven Rack for 33 amps on stock 2.0.1. No file is needed.
-Choose Custom firmware and open the matching DFU for T6, T7 or T8.
-T8 puts the original amps first and the seven extra amps at 34–40.
-Your choice reopens offline. If a saved file moves or changes, choose it again.
-Use the buttons at the top to change your selection before connecting.
-No firmware or Avid artwork is included. Opening a DFU never installs it.
+Start editing offline. Tools > Firmware Browser lets you choose Stock Eleven Rack or open your matching DFU. Choose Use in editor to apply the map. Keep the IR names file beside the DFU.
+Tools > IR Librarian saves new firmware files. The Cab / IR selector recalls installed responses. Opening a file never flashes the rack. Back up rigs and IRs before hardware testing.
 
 For optional thumbnails select Avid graphics and choose your own Eleven Rack Editor folder. Custom models can share an image with their control family.
 

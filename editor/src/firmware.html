@@ -43,10 +43,43 @@ header button[aria-pressed=true]{color:var(--amber);border-color:#926d44}
 #open,#stock,#art,#connect{white-space:nowrap}
 @media(max-width:1050px){header{gap:9px;padding:0 2vw}header button{padding:10px}header b{font-size:18px}}
 @media(max-width:800px),(max-height:540px){body{overflow:auto}section{min-height:340px}header{flex-wrap:wrap;height:auto;padding:12px}#welcome{min-height:0}}
+@media(max-width:1180px){header{gap:6px;padding:0 1.5vw}header button{padding:10px 8px;font-size:13px}header b{font-size:16px}}
+#ir-open{color:var(--amber);white-space:nowrap}
+#ir-dialog{width:min(1160px,96vw);height:min(830px,95vh);background:#14181e;color:inherit;border:1px solid #434a53;border-radius:14px;padding:20px}
+#ir-dialog::backdrop{background:#050709c9}
+#ir-dialog[open]{display:grid;grid-template-rows:auto auto auto 1fr auto auto;gap:12px}
+#ir-dialog .bar{display:flex;align-items:center;gap:9px}
+#ir-dialog h1{font-size:24px;margin:0 auto 0 0}
+#ir-dialog button{padding:9px 13px}
+#ir-dialog button:disabled{opacity:.42;cursor:default}
+#ir-dialog input{width:auto;min-width:100px;padding:9px 12px}
+#ir-dialog #ir-title{flex:1}
+#ir-dialog small{font-size:13px}
+#ir-banks{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+#ir-banks button{padding:8px 3px}
+#ir-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(8,minmax(44px,1fr));gap:5px;overflow:auto;min-height:0;align-content:start}
+#ir-grid button{display:grid;align-items:center;text-align:left;grid-template-columns:40px 1fr;min-width:0;background:#1e242b}
+#ir-grid span{font-variant-numeric:tabular-nums;color:var(--amber)}
+#ir-grid b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ir-grid button:hover,#ir-banks button:hover{border-color:#a8bac7}
+#ir-dialog button[aria-pressed=true]{border-color:var(--amber);background:#403226;color:#ffd095}
+#ir-dialog #ir-save{background:var(--amber);color:#15171b}
+#ir-msg{color:#8ae2ce;overflow-wrap:anywhere}
+#ir-dialog .help{display:grid;gap:3px}
+@media(max-height:710px){#ir-dialog[open]{gap:7px;padding:12px}#ir-grid{grid-template-rows:repeat(8,minmax(28px,1fr));gap:3px}#ir-grid button{padding:3px 7px;font-size:13px}}
 </style></head><body>
 <header><b><span>TWELVE</span> EDIT</b><span id="status">Offline</span>
 <button id="stock" hidden>Stock Eleven Rack</button><button id="open" hidden>Open DFU…</button>
-<button id="art" hidden>Avid graphics…</button><button id="connect" hidden disabled>Connect to rack →</button></header>
+<button id="ir-open" hidden>IR Librarian</button><button id="art" hidden>Avid graphics…</button><button id="connect" hidden disabled>Connect to rack →</button></header>
+<dialog id="ir-dialog" aria-label="IR Librarian">
+<div class="bar"><h1>IR Librarian</h1><small id="ir-count"></small><input id="ir-search" type="search" placeholder="Find IR or slot" aria-label="Find IR or slot"><button id="ir-close">Done</button></div>
+<div id="ir-banks"></div>
+<div class="bar"><b id="ir-route"></b><small id="ir-source"></small></div>
+<div id="ir-grid"></div>
+<div class="bar"><button id="ir-add">Load WAVs…</button><input id="ir-title" aria-label="IR name" maxlength="64"><button id="ir-rename">Rename</button><button id="ir-swap">Swap…</button><button id="ir-wav">Export WAV…</button><button id="ir-undo">Undo</button><button id="ir-save">Export DFU…</button></div>
+<div class="help"><small id="ir-msg" role="status"></small><small>Drop mono WAVs onto a slot to replace consecutive IRs. Drag between slots to swap. Export writes a new DFU and a matching .irs.json label file. Keep them together.</small>
+<small>Offline only · 1,024 taps per clock · 48 and 44.1 kHz · Changes take effect on the rack after a separate flash.</small></div>
+</dialog>
 <main id="welcome"><div>
 <h2>Eleven Rack · 2.0.1</h2>
 <h1>Which firmware is on your rack?</h1>
@@ -66,5 +99,5 @@ header button[aria-pressed=true]{color:var(--amber);border-color:#926d44}
 <footer>Check that the amp list matches your rack before connecting.<span id="hash"></span></footer>
 </main>
 <script src="js/state.js"></script><script src="js/protocol.js"></script>
-<script src="js/chain-graphics.js"></script><script src="js/twelve-map.js"></script><script src="js/twelve-browser.js"></script>
+<script src="js/chain-graphics.js"></script><script src="js/twelve-map.js"></script><script src="js/ir-view.js"></script><script src="js/twelve-browser.js"></script>
 </body></html>

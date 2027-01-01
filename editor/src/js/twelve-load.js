@@ -17,6 +17,7 @@ function stockMap(){
     count:stockLabels.length};
 }
 const versions={
+  '3ee7e83ba212537b58a2081dd1d60aa140556049a981c1bae9326fec606c7031':'T9',
   '383efad898db706416b5ca76a446740b3df181e0078e9837f981a38216ead747':'T8',
   '8d2aa672c46db00882cab3f93b78dd5220352ea3fc7ff5c8e76286ec185a3068':'T6',
   'fae3ae90461e956759227681057cdf465ec1cac9d201d56dec6bcd154ae58908':'T7'
@@ -26,7 +27,14 @@ function loadMap(file){
   if(!info.isFile() || info.size!==5515026) throw Error('Choose a complete Eleven Rack 2.0.1 DFU.');
   const data=fs.readFileSync(file), fw=parse(data);
   const digest=crypto.createHash('sha256').update(data).digest('hex');
-  return {...fw,filename:path.basename(file),digest,version:versions[digest]||'2.0.1'};
+  let ir;
+  if(fw.expanded && (fw.count===64 || fw.entries[0].label==='Fourteen') && !versions[digest]){
+    try {
+      const bank=require('./ir-bank').fromFile(file);
+      if(bank.digest===digest)ir=bank.state();
+    } catch {} // Different custom build. Keep the normal browser, disable IR editing.
+  }
+  return {...fw,filename:path.basename(file),digest,ir,version:ir?.version||versions[digest]||(fw.expanded?'Custom':'2.0.1')};
 }
 function restoreMap(choice){
   if(!choice) return null;

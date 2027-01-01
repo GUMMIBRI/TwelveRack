@@ -78,6 +78,7 @@ function sendDistModelChange(newMid) {
 // ── Query all knob params for the current DIST model from hardware.
 // Called on panel open and after model change (once new handle is known).
 function requestDistParams() {
+  if(localEditor)return localEffect(SLOT_DIST);
   if (!bridgeMidiReady) return;
   const distBlk = currentChain.find(b => b.slotId === SLOT_DIST);
   if (!distBlk) { appLog('requestDistParams: no DIST block in chain'); return; }
@@ -143,6 +144,7 @@ function sendReverbModelChange(newMid) {
 
 // Query all knob params for the current REVERB model from hardware.
 function requestReverbParams() {
+  if(localEditor)return localEffect(SLOT_REVERB);
   if (!bridgeMidiReady) return;
   const rvBlk = currentChain.find(b => b.slotId === SLOT_REVERB);
   if (!rvBlk) { appLog('requestReverbParams: no REVERB block in chain'); return; }
@@ -221,6 +223,7 @@ function sendWahModelChange(newMid) {
 }
 
 function requestWahParams() {
+  if(localEditor)return localEffect(SLOT_WAH);
   if (!bridgeMidiReady) return;
   const wahBlk = currentChain.find(b => b.slotId === SLOT_WAH);
   if (!wahBlk) { appLog('requestWahParams: no WAH block in chain'); return; }
@@ -283,6 +286,7 @@ function sendVolModelChange(newMid) {
 }
 
 function requestVolParams() {
+  if(localEditor)return localEffect(SLOT_VOL);
   if (!bridgeMidiReady) return;
   const volBlk = currentChain.find(b => b.slotId === SLOT_VOL);
   if (!volBlk) { appLog('requestVolParams: no VOL block in chain'); return; }
@@ -326,6 +330,7 @@ function sendVolParamWrite(paramLo, v127) {
 // VOL/DIST/REVERB, which keep one for pattern consistency).
 // ════════════════════════════════════════════════════════════════════
 function requestFxLoopParams() {
+  if(localEditor)return localEffect(SLOT_LOOP);
   if (!bridgeMidiReady) return;
   const loopBlk = currentChain.find(b => b.slotId === SLOT_LOOP);
   if (!loopBlk) { appLog('requestFxLoopParams: no FX LOOP block in chain'); return; }
@@ -400,6 +405,7 @@ function sendDelayModelChange(newMid) {
 // flood. SERIALIZED against the other paced bursts via runPacedBurst, same
 // as requestFxHostParams.
 function requestDelayParams() {
+  if(localEditor)return localEffect(SLOT_DELAY);
   return runPacedBurst(requestDelayParamsImpl);
 }
 async function requestDelayParamsImpl() {
@@ -494,6 +500,7 @@ function sendFxHostModelChange(slotId, newMid) {
 // SERIALIZED (2026-08-29) against requestAllBypass via runPacedBurst
 // (transport.js) — see its own comment.
 function requestFxHostParams(slotId) {
+  if(localEditor)return localEffect(slotId);
   return runPacedBurst(function() { return requestFxHostParamsImpl(slotId); });
 }
 async function requestFxHostParamsImpl(slotId) {

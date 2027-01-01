@@ -1395,6 +1395,7 @@ function paintCabSelectors() {
     sel.querySelector('option[value="off"]').textContent=globalCabBypass===true?'Off · Global':'Off · Cab + Mic';
     sel.value=off?'off':(sel.dataset.value??'-1');
   }
+  window.syncInstalledIR?.();
 }
 
 let cabChoiceEpoch=0;

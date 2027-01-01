@@ -4,7 +4,7 @@
 
 Thanks to the **Eleven Rack Users** Facebook group for sharing rigs and advice. [Original editors, Avid drivers, archived manual and stock recovery resources](https://github.com/GUMMIBRI/TwelveRack#original-editors-drivers-and-stock-firmware)
 
-[Download the portable Windows x64 preview](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.2) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
+[Download the portable Windows x64 preview](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.5) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
 
 [Mac Experimental 1 · Intel and Apple Silicon](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-mac.1) · [Mac setup and tester checklist](MACOS.md). Java is included. The app is ad hoc signed, without Apple notarization. Hardware MIDI needs testing.
 
@@ -12,18 +12,20 @@ Thanks to the **Eleven Rack Users** Facebook group for sharing rigs and advice. 
 
 Editor preview for Eleven Rack 2.0.1. Forked from [Eleven Edit by Charles Wardick](https://github.com/CharlesWardick/Eleven-Edit), with credit to Guillaume Schmid for the earlier protocol work. See LICENSE and NOTICE.
 
-1. Choose **Stock Eleven Rack** for all 33 stock amps without a file. For T6, T7 or T8 choose **Custom firmware** and open the exact DFU installed on the rack. Opening a file never flashes the rack. Your choice reopens offline. A missing or changed file returns you to the chooser. Use **Stock Eleven Rack** or **Open DFU…** to change maps before connecting.
-2. Search by slot or name. Each entry shows the controls associated with the amp. The exact T7 image also shows matching factory rig numbers for listening tests.
-3. Optional **Avid graphics…** selects an Eleven Rack Editor folder. The scanner looks for Eleven UI plug-ins and reads their PNGs in place. Some amps share artwork by control family. Model names come from the chosen amp list. Missing artwork is OK.
-4. Turn output down, back up rigs and close other MIDI editors. Choose **Connect to rack** for the inherited MIDI editor. Quit and reopen to change firmware maps. MIDI can identify a firmware version, but cannot distinguish these builds with the same version number.
+### Windows Preview 5
 
-**Cab and Mic** both offer **Off** in the live editor. Either choice requests the rack's per-rig Cab + Mic bypass. Selecting a model restores the pair and retains the other selection. A global bypass stays in effect unless explicitly cleared. The editor adds these choices to its menus only. The rack's physical selectors retain their firmware behavior.
+1. Open the editor offline. Use **Tools → Firmware Browser** for the stock list or open the exact DFU installed on the rack. Choose **Use in editor**. MIDI alone cannot distinguish different builds reporting 2.0.1.
+2. For [T13 Fourteen](../results/t13.md) place the companion .dfu.irs.json beside the DFU. Use **Tools → IR Librarian** to swap slots, import mono WAVs and save a new DFU. Flashing is separate.
+3. **Avid graphics** reads locally installed artwork. Turn outputs down and close other MIDI editors before connecting. Offline drafts stay local.
+4. With a matching map, **Cab / IR** recalls installed IRs. Enable the rig cab and check global bypass first. Choosing Off on Cab or Mic bypasses the pair. Test readback before saving.
+
+The earlier Mac preview has a different startup view and predates 64-amp and IR support.
 
 **T8** restores the stock factory rigs and puts the seven additions at 34–40. [T8 compatibility notes](../results/t8.md).
 
 **T7 factory listening tests** use lowercase banks. Compare a1–b4 against c1–d4 in the same order. For 5150 II X try a4 dry, c4 with Green JRC and Large Plate, e1 with White Boost, or e4 with Supa Long reverb. For 800 50W compare e2 and e3 with Tri Fuzz and BlackOp. The twelve extra rigs reuse native effects.
 
-Supported layouts include stock 33 and the T6/T7/T8 40-amp selector. The reader validates the DFU sections, extracts panel labels and follows the expanded controller's control profiles, selection values and DSP rig IDs. The existing Eleven Edit tables supply the control labels and parameter mappings for each profile. A file with a new control engine needs separate support. Verify on the rack before relying on live changes or saving rigs. The custom maps have been tested offline. No USB audio engine, firmware or Avid artwork is included in the portable build.
+Supported layouts include stock 33, T6–T11 40-amp builds and T12/T13 64-amp builds. The reader validates the DFU sections, extracts panel labels and follows the expanded controller's control profiles, selection values and DSP rig IDs. The existing Eleven Edit tables supply the control labels and parameter mappings for each profile. A file with a new control engine needs separate support. Verify on the rack before relying on live changes or saving rigs. The custom maps have been tested offline. No USB audio engine, firmware or Avid artwork is included in the portable build.
 
 ### Build and test
 

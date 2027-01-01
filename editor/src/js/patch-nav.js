@@ -128,6 +128,7 @@ document.getElementById('btn-prev').addEventListener('click', () => stepNav(-1))
 document.getElementById('btn-next').addEventListener('click', () => stepNav(1));
 
 window.addEventListener('keydown', e => {
+  if(localEditor)return;
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   // +/- zoom stays live everywhere (incl. Rig Balancing, whose dense list
   // Charlie scales to taste); but arrow-nav and the space-bar auto-roll must

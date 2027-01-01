@@ -11,6 +11,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getTwelveMap: ()=>ipcRenderer.sendSync('twelve-map'),
   useStock: ()=>ipcRenderer.invoke('twelve-stock'),
   openFirmware: ()=>ipcRenderer.invoke('twelve-open'),
+  irBank: (op,args)=>ipcRenderer.invoke('twelve-ir',op,args),
+  openTools: tool=>ipcRenderer.invoke('twelve-tools',tool),
+  applyMap: ()=>ipcRenderer.invoke('twelve-apply-map'),
+  closeTools: ()=>ipcRenderer.invoke('twelve-close-tools'),
+  workOffline: ()=>ipcRenderer.invoke('twelve-offline'),
   connectEditor: ()=>ipcRenderer.invoke('twelve-connect'),
   // Java bridge process (ElevenRackBridge.jar) — the renderer talks MIDI
   // directly to it over ws://localhost:57121 via the browser's native

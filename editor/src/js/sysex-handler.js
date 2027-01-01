@@ -1577,6 +1577,11 @@ function routeAmpBlockParam(paramLo, v0, val) {
       }
     } else {
       appLog('Amp Select readback: v0=0x' + v0.toString(16).padStart(2,'0').toUpperCase() + ' — no matching entry');
+      const notice=document.getElementById('te-note');
+      if(notice){
+        notice.textContent='Amp ID '+v0+' missing from this map. Work offline and choose the installed DFU in Tools.';
+        notice.title=notice.textContent;
+      }
     }
     return;
   }

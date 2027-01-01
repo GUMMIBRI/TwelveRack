@@ -83,6 +83,7 @@ async function init() {
     }
   } catch(e) {}
 
+  if (!localEditor) {
   setStatus('Ready — select MIDI ports');
 
   // Check Avid editor state
@@ -105,6 +106,7 @@ async function init() {
   // Init MIDI
   await new Promise(r => setTimeout(r, 400));
   await initMIDI();
+  }
 
   // Show captures dir
   try {
@@ -112,7 +114,7 @@ async function init() {
     document.getElementById('capture-path').textContent = 'Folder: ' + dir;
   } catch(e) {}
 
-  appLog('Eleven Edit initialized');
+  appLog('Twelve Edit initialized');
 
   // ── Volume knobs — start disabled, enabled when Avid editor detected ──
   // initKnob sets up interaction but knob-disabled class blocks mouse events
@@ -310,4 +312,8 @@ document.getElementById('btn-zoom-out').addEventListener('click', () => applyZoo
 // ════════════════════════════════════════════════════════════════════
 populateRangeSelects();
 updateDisplay(0);
-setTimeout(init, 150);
+window.addEventListener('DOMContentLoaded',async()=>{
+  if(!localEditor)await new Promise(resolve=>setTimeout(resolve,150));
+  await init();
+  if(localEditor)startLocalEditor();
+});

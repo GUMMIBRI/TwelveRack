@@ -1458,6 +1458,18 @@
 <body>
 
 <!-- ══ TOP BAR ══ -->
+<link rel="stylesheet" href="session.css">
+<div id="session">
+  <button id="te-menu" popovertarget="te-tools">Tools ▾</button>
+  <div id="te-tools" popover>
+    <button id="te-firmware">Firmware Browser…</button>
+    <button id="te-ir">IR Librarian…</button>
+  </div>
+  <button id="te-map" title="Change the firmware map"></button>
+  <span id="te-note" role="status"></span>
+  <span id="te-state">Offline</span>
+  <button id="te-connect">Connect to rack</button>
+</div>
 <div id="topbar">
   <div>
     <div class="app-title">Twelve Edit</div>
@@ -2446,7 +2458,7 @@
       <div class="settings-row-controls">
         <div class="settings-path" style="color:var(--accent);line-height:1.5;">
           ⚠ Set Sample Rate / Buffer <b>here</b>, not in your interface's own ASIO control panel.
-          While the engine is ON, Eleven Edit owns the device exclusively and can't follow changes made
+          While the engine is ON, Twelve Edit owns the device exclusively and can't follow changes made
           in the driver's panel — doing so drops the audio. Turn the engine OFF first if you need the
           driver panel.
         </div>
@@ -2584,9 +2596,9 @@
   <div class="rack-save-box" style="max-width:600px;width:88vw;">
     <div class="rack-save-title">Built-in Audio Engine</div>
     <div style="font-size:14px;color:var(--text);line-height:1.6;">
-      Eleven Edit can pass audio straight through your rig — guitar in, processed sound out —
+      Twelve Edit can pass audio straight through your rig — guitar in, processed sound out —
       without a DAW or any other app.<br><br>
-      Enable it now? You can change this anytime in <b>Audio Setup</b>. If you enable it, Eleven Edit
+      Enable it now? You can change this anytime in <b>Audio Setup</b>. If you enable it, Twelve Edit
       will check for a small Microsoft runtime component and offer to install it if needed.
     </div>
     <div class="rack-save-btns">
@@ -2625,7 +2637,7 @@
         re-import it. The same uploads work on Windows&nbsp;10, or on a
         Windows&nbsp;11 PC that hasn't taken the update yet.</div>
       <div style="margin-top:8px;">You can try anyway — if Microsoft has fixed it,
-        it just works, and Eleven Edit will stop warning you.</div>
+        it just works, and Twelve Edit will stop warning you.</div>
     </div>
     <div class="rack-save-btns" style="flex-wrap:wrap;gap:8px;">
       <button id="win11-gate-disable">Don't show / hide upload buttons</button>
@@ -2688,7 +2700,7 @@
 </div>
 
 <div id="statusbar">
-  <span class="sb" style="display:none;">Eleven Edit</span>
+  <span class="sb" style="display:none;">Twelve Edit</span>
   <span class="sb acc" id="status-msg" style="display:none;">Initializing…</span>
   <span id="avid-status-badge" class="active" style="display:none;">CLOSED</span>
   <span id="avid-warn" class="sb warn" style="display:none;">AVID EDITOR: OPEN</span>
@@ -3548,13 +3560,15 @@ _avidObs.observe(document.getElementById('avid-status-badge'), { attributes: tru
 for (const id of ['cab-type-select','mic-type-select']) {
   const select=document.getElementById(id);
   select.title='Off bypasses both cabinet and microphone on this rig. Choosing a model restores both.';
-  select.addEventListener('change',()=>chooseCabOrMic(select));
+  select.addEventListener('change',()=>{
+    if(!select.value.startsWith('ir:')&&!localEditor)chooseCabOrMic(select);
+  });
 }
 
 document.getElementById('axis-btn').addEventListener('click', function() {
   const nowOn = !this.classList.contains('on');
   updateAxisDisplay(nowOn);
-  sendCabParamWrite(0x17, nowOn ? 127 : 0);
+  if(!localEditor)sendCabParamWrite(0x17, nowOn ? 127 : 0);
 });
 
 document.getElementById('breakup-slider').addEventListener('input', function() {
@@ -4040,7 +4054,7 @@ function maybeShowWin11StartupNotice() {
     + 're-importing flags any bad slot, so nothing is lost silently.</div>'
     + '<div style="color:#b3b3b3;margin-top:8px;">You’ll get a reminder each time you '
     + 'try to upload, and you can turn these warnings off in Settings. The same uploads work '
-    + 'on Windows&nbsp;10 or an un-updated Windows&nbsp;11; if Microsoft fixes it, Eleven Edit '
+    + 'on Windows&nbsp;10 or an un-updated Windows&nbsp;11; if Microsoft fixes it, Twelve Edit '
     + 'notices the first time an upload succeeds and stops warning you.</div>');
   if (window.electronAPI && typeof window.electronAPI.setWin11StartupAck === 'function') {
     window.electronAPI.setWin11StartupAck().catch(function(){});
@@ -4125,9 +4139,11 @@ document.getElementById('about-overlay').addEventListener('click', function(e) {
 <script src="js/protocol.js"></script>
 <script src="js/twelve-map.js"></script>
 <script>
+const localEditor=new URLSearchParams(location.search).get('mode')==='offline';
+document.body.classList.toggle('offline',localEditor);
 const rackMap=window.electronAPI.getTwelveMap();
 applyTwelve(rackMap);
-document.querySelector('.app-title').textContent='Twelve Edit  /  '+rackMap.version+'  ·  '+rackMap.count;
+document.querySelector('.app-title').textContent='Twelve Edit';
 document.querySelector('.app-title').title=rackMap.filename;
 </script>
 <script src="js/chain-graphics.js"></script>
@@ -4143,5 +4159,7 @@ document.querySelector('.app-title').title=rackMap.filename;
 
 <script src="js/quick-mix.js"></script>   <!-- Inline per-block wet-amount sliders on the chain row -->
 <script src="js/app-init.js"></script>
+<script src="js/ir-live.js"></script>
+<script src="js/session.js"></script>
 </body>
 </html>

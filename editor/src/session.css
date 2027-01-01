@@ -1,0 +1,22 @@
+#session, #local-actions {display:flex;align-items:center;gap:10px;padding:6px 15px;flex:none;background:var(--panel);border-bottom:1px solid var(--border2);font-size:13px}
+#session button,#local-actions button,#local-actions select,#local-name {color:var(--text);background:var(--card);border:1px solid var(--border-dim);border-radius:4px;padding:5px 10px;font:600 13px 'Segoe UI',sans-serif;cursor:pointer}
+#session button:hover,#local-actions button:hover {border-color:var(--accent)}
+#te-tools {position:fixed;inset:40px auto auto 14px;background:var(--panel);border:1px solid var(--border);border-radius:6px;box-shadow:0 5px 20px #000a;padding:5px}
+#te-tools button {display:block;text-align:left;width:100%;border:0;background:none;padding:9px 15px}
+#te-tools button:hover {background:var(--border2)}
+#session #te-map {background:transparent;color:var(--accent);border-color:transparent}
+#te-note {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#bcbcbc}
+#te-state {margin-left:auto;white-space:nowrap;font-weight:600}
+#te-state::before {content:'';display:inline-block;background:#eb775a;width:9px;height:9px;border-radius:50%;margin-right:7px}
+#te-state.ready::before {background:#55cf75}
+#session #te-connect {background:var(--accent);color:#111;white-space:nowrap}
+body.offline :is(#roller-strip,#btoolbar,#audiostrip,#btn-restart-bridge,#sb-bridge-label,#patch-name-box,#input-group,#btn-tuner,#out-vol-group,#panel-settings,#midi-dot) {display:none!important}
+body.offline :is(#globals-group,#truez-ctrl,#toamp1-knob,#toamp2-knob,#mono-indicator,#tempo-wrap,.toamp-group,#chain-input-wrap) {opacity:.48;pointer-events:none}
+#local-name {font-size:18px;color:#ffd98e;background:#121212;cursor:text;width:100%;min-width:100px}
+.local-title {flex:1;min-width:110px;max-width:470px}
+#local-actions {flex-wrap:wrap;gap:8px;margin:8px 0 0;border:1px solid var(--border2);border-radius:5px}
+#local-actions select {width:230px}
+#local-saved {margin-left:auto;color:#b8cabe}
+body.offline #status-msg {display:inline!important}
+#session button:focus-visible,#local-actions :focus-visible,#local-name:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:1020px){#session{gap:5px;padding:5px}#te-note{max-width:25vw}#session button{padding:5px 7px}}

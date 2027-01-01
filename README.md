@@ -8,7 +8,8 @@ Special thanks to the **Eleven Rack Users** Facebook group for sharing rigs, tro
 
 | Download | What to do |
 |---|---|
-| [Twelve Edit Preview 2 · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.2) | Extract the whole ZIP, launch Twelve Edit.exe and choose **Stock Eleven Rack** or **Custom firmware**. Stock needs no file. Browse offline or connect for MIDI editing. |
+| [Twelve Edit Preview 5 · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.5) | Extract the whole ZIP and open Twelve Edit.exe. Use **Tools → Firmware Browser** for custom firmware. |
+| [T13 Fourteen · Experimental](https://github.com/GUMMIBRI/TwelveRack/releases/tag/firmware-t13) | [64 amps, 64 IRs and test guide](results/t13.md). Download the DFU and matching IR names file together. |
 | [Twelve Edit · Mac Experimental 1](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-mac.1) | Choose **Apple Silicon** or **Intel**. [Start offline](editor/MACOS.md) and check the amp list. Hardware MIDI is unverified. The optional Terminal check is read-only. |
 | [T8 firmware](https://github.com/GUMMIBRI/TwelveRack/releases/tag/firmware) | [Preset compatibility](results/t8.md) · [40 amp positions](results/t8-slots.csv) |
 | [Twelve Rack Flasher · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/flasher-v1.0.0) | Read the [USB setup and recovery instructions](uploader/README.md) before writing. |
@@ -25,7 +26,7 @@ Special thanks to the **Eleven Rack Users** Facebook group for sharing rigs, tro
 - [Eleven Rack User Guide on the Internet Archive](https://archive.org/details/manualzilla-id-6690951)
 - [Koen de Boeve’s 2.0.1 restore utility](https://github.com/kdbo/elevenrack-community/releases/tag/restore-v2.0.1-r2) · [Read the recovery limits first](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md)
 
-**Using stock firmware?** Choose **Stock Eleven Rack** in Twelve Edit Preview 2. You can use the editor without downloading or installing firmware.
+**Using stock firmware?** Choose **Tools → Firmware Browser → Stock Eleven Rack** in Windows Preview 5. You can use the editor without downloading or installing firmware.
 
 **Looking for a stock DFU?** The community utility contains firmware and runs its own restore process. Twelve Rack Flasher's **Locate stock** requires a separate verified `.dfu` file. The ZIP and executable cannot be selected there. We have no verified standalone 2.0.1 DFU link on Archive.org. [Check your own copy](#inspect-your-own-file).
 
@@ -33,7 +34,13 @@ Special thanks to the **Eleven Rack Users** Facebook group for sharing rigs, tro
 
 [Source and build instructions](editor/README.md) · [License and credits](editor/NOTICE) · [Original preview source](https://github.com/GUMMIBRI/Twelve-Edit/tree/b2c0ac12c981e1d5aa5cac903188ac60277d04c4)
 
-Based on Charles Wardick’s Eleven Edit with earlier protocol work by Guillaume Schmid. Stock 2.0.1 owners can use the built-in list. Custom firmware owners can open the matching DFU for amp names and control profiles. The app remembers the choice and starts offline. The editor supports stock 33 and T6–T8 40-position layouts. Cab and Mic share a per-rig Off switch. Opening a file in Twelve Edit never flashes the rack.
+Based on Charles Wardick’s Eleven Edit with earlier protocol work by Guillaume Schmid. Windows Preview 5 supports 33, 40 and 64 amp layouts. The older macOS preview predates T13 and the IR Librarian. Opening a firmware file in the editor never flashes the rack.
+
+## T13 Fourteen
+
+Choose **Tools → Firmware Browser → Open DFU** in Windows Preview 5, then **Use in editor**. Keep T13.Fourteen.dfu.irs.json beside T13.Fourteen.dfu for the names. The Cab knob is designed to step through IR01–IR64 and 11 conventional cabinets. **Tools → IR Librarian** lets you build a new DFU from your WAVs. Live selection recalls responses already on the rack.
+
+Fourteen stays at 41. The first 33 amp positions retain their factory IDs. Four cabinet positions now serve as IR banks, which changes the sound of rigs using them. [See the full selector, gain revisions and hardware test plan](results/t13.md). Offline tested only.
 
 ## T8 · Original presets and seven extra amps
 

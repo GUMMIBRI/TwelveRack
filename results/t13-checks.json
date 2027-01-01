@@ -1,0 +1,153 @@
+{
+  "source": "0a246556f274de3f9817f00f5becb39a15c5db8580f4e9352eb7f2261fd8a0a5",
+  "sha256": "bd22769b2feb15a0f8cf18d4fe63d96349a39d250eb90da86fe3d334d50d3d54",
+  "panel": "e1e6dfc55be11e2fc178630dae7877ab12e1fe9951feb873d54f9479fbfedd74",
+  "dsp": "214e4318163c591d1e0cd2a0c22969fa6b5038f5f7f1bcc099eb71b2bac6f67d",
+  "edits": [
+    {
+      "slot": 35,
+      "name": "Powerball X",
+      "second_stage_dB": 0,
+      "T10_final": true
+    },
+    {
+      "slot": 37,
+      "name": "5150 II X",
+      "second_stage_dB": -1.25,
+      "T10_final": false
+    },
+    {
+      "slot": 45,
+      "name": "ATX-100 X",
+      "second_stage_dB": -2.0,
+      "T10_final": false
+    },
+    {
+      "slot": 46,
+      "name": "Ultra Gain",
+      "second_stage_dB": -1.25,
+      "T10_final": true
+    },
+    {
+      "slot": 48,
+      "name": "Anvil",
+      "second_stage_dB": -1.4,
+      "T10_final": false
+    },
+    {
+      "slot": 49,
+      "name": "Glassjaw",
+      "second_stage_dB": 0,
+      "T10_final": true
+    },
+    {
+      "slot": 52,
+      "name": "Blackout",
+      "second_stage_dB": -1.25,
+      "T10_final": true
+    },
+    {
+      "slot": 54,
+      "name": "Molten",
+      "second_stage_dB": -2.0,
+      "T10_final": false
+    },
+    {
+      "slot": 55,
+      "name": "Blitz",
+      "second_stage_dB": -1.6,
+      "T10_final": false
+    },
+    {
+      "slot": 57,
+      "name": "Riot",
+      "second_stage_dB": -1.25,
+      "T10_final": false
+    },
+    {
+      "slot": 61,
+      "name": "Maul",
+      "second_stage_dB": -1.2,
+      "T10_final": true
+    },
+    {
+      "slot": 62,
+      "name": "Vortex",
+      "second_stage_dB": -2.0,
+      "T10_final": false
+    },
+    {
+      "slot": 63,
+      "name": "Frost",
+      "second_stage_dB": 0,
+      "T10_final": true
+    },
+    {
+      "slot": 64,
+      "name": "Afterglow",
+      "second_stage_dB": -1.25,
+      "T10_final": false
+    }
+  ],
+  "memory": {
+    "amp_pages": 21,
+    "curve_pages": 20,
+    "cab_pages": 439,
+    "unclaimed_pages": 0,
+    "moved_curve_slots": [
+      36,
+      37,
+      41,
+      42,
+      44,
+      45,
+      46,
+      47,
+      49,
+      50,
+      51,
+      53,
+      54,
+      55,
+      56,
+      58,
+      59,
+      62
+    ]
+  },
+  "controls": {
+    "slots": 64,
+    "assignments": 128,
+    "parameters": 1600,
+    "invalid_indices": 4,
+    "actual_label_checks": 1600,
+    "PRE_to_GAIN": [
+      34,
+      38,
+      44,
+      45,
+      49,
+      51,
+      56,
+      62,
+      64
+    ]
+  },
+  "knob": {
+    "encoder_inputs": 128,
+    "distinct_choices": 75,
+    "native_messages": 348,
+    "readbacks": 720,
+    "invalid_inputs_ignored": 4,
+    "scope": "Thumb emulation. Queue, timer and LCD delivery simulated. No USB or audio."
+  },
+  "rigs": {
+    "field_count_including_bypass": 25,
+    "amp_key_field_ordinal_without_bypass": 14,
+    "mirrored_directories": 2,
+    "rigs_per_directory": 104,
+    "keys_per_rig": 64,
+    "passed_serialization_checks": 13312,
+    "device_recall_tested": false
+  }
+}

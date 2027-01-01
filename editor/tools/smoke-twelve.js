@@ -18,6 +18,7 @@ ipcMain.handle('scan-avid-graphics',()=>({ok:true,families:{
 ipcMain.on('twelve-map',e=>{e.returnValue=current;});
 ipcMain.handle('twelve-stock',()=>current=stockMap());
 ipcMain.handle('twelve-open',()=>current=map);
+ipcMain.handle('twelve-ir',()=>map.ir);
 for(const topic of ['get-bank-cache','get-tone-knob-order','get-number-display-mode','get-zoom','set-zoom','get-captures-dir','check-avid-editor','start-watchdog','get-app-version','get-logs-enabled','get-midi-stack-status','get-startup-mode','get-bridge-status','get-saved-ports']) {
   ipcMain.handle(topic,()=>topic==='get-zoom'?1:topic==='get-app-version'?'TEST':null);
 }
@@ -55,6 +56,22 @@ app.whenReady().then(async()=>{
   assert.equal(await run("document.querySelector('#name').textContent"),map.entries[0].label);
   await run("document.querySelector('#list button:last-child').click()");
   assert.equal(await run("document.querySelector('#name').textContent"),map.entries.at(-1).label);
+  if(map.ir){
+    if(map.version==='T11'||['T12','T13'].includes(map.version)){
+      const first=['T12','T13'].includes(map.version)?41:1;
+      const note=slot=>run("document.querySelectorAll('#list button')["+(slot-1)+"].click();document.querySelector('#rigs').textContent");
+      if(first===41)assert.equal(await note(1),'');
+      assert.match(await note(first),/Factory c1.*Factory c2.*Factory c4/s);
+      assert.match(await note(first+3),/Factory c3/);
+      assert.match(await note(37),/Factory e1/);
+    }
+    await run("document.getElementById('ir-open').onclick()");
+    assert.equal(await run("document.getElementById('ir-count').textContent"),map.version+' · '+map.ir.rows.length+' IRs');
+    assert.deepEqual(await run("[document.querySelectorAll('#ir-banks button').length,document.querySelectorAll('#ir-grid button').length]"),[map.ir.rows.length/16,16]);
+    await run("document.querySelector('#ir-banks button:last-child').click();document.querySelector('#ir-grid button:last-child').click()");
+    assert.equal(await run("document.querySelector('#ir-title').value"),map.ir.rows.at(-1).name);
+    await run("document.querySelector('#ir-close').click()");
+  }
   await w.loadFile(path.join(__dirname,'../src/index.html'));
   await run("initMIDI=async()=>{}; startAvidGraphicsAutoScan=()=>{};void 0");
   const pairTests=await run(`(()=>{
@@ -111,6 +128,35 @@ app.whenReady().then(async()=>{
     return checks;
   })()`);
   assert.ok(cabTest.every(Boolean),JSON.stringify(cabTest));
+  if(map.ir){
+    const ir=await run(`(async()=>{
+      const sent=[],s=document.getElementById('cab-type-select');
+      sendPatchWrite=hex=>{sent.push(hex.split(' ').slice(6,9).join(' '));return true;};
+      globalCabBypass=true;s.value='ir:9';await s.onchange();
+      if(sent.length)throw Error('global bypass');
+      globalCabBypass=false;cabBypassActive=false;s.value='ir:2';await s.onchange();
+      if(sent.length)throw Error('rig bypass');
+      cabBypassActive=true;
+      const timer=window.setTimeout;
+      try{
+        window.setTimeout=(f,ms,...args)=>ms===75?queueMicrotask(f):timer(f,ms,...args);
+        for(let i=0;i<${map.ir.rows.length};i++){
+          s.value='ir:'+i;await s.onchange();
+          const [cab,mic,axis]=sent.slice(-3).map(h=>parseInt(h.split(' ')[2],16));
+          updateCabTypeDisplay(CAB_V0_TO_INDEX[cab]);updateMicTypeDisplay(MIC_V0_TO_INDEX[mic]);
+          updateAxisDisplay(axis===63);await Promise.resolve();
+          if(s.value!=='ir:'+i)throw Error('wrong IR readback '+i);
+        }
+        if(sent.length!==3*${map.ir.rows.length})throw Error('wrong number of sends');
+        const out=[s.querySelectorAll('optgroup option').length,[...sent.slice(0,3),...sent.slice(-3)]];
+        sent.length=0;s.value='ir:1';const pending=s.onchange();currentSlot++;await pending;
+        if(sent.length!==1)throw Error('cross-rig MIDI send');
+        return out;
+      }finally{window.setTimeout=timer;}
+    })()`);
+    assert.deepEqual(ir,[map.ir.rows.length,['07 15 40','07 16 40','07 17 3F',map.ir.rows.length===64?'07 15 64':'07 15 09','07 16 3F','07 17 40']]);
+    console.log('PASS all '+map.ir.rows.length+' '+map.version+' IR selections with simulated readback, bypass and interrupted rig guards');
+  }
   console.log('PASS per-rig cab and mic selectors, readback, global guard, rig change');
   console.log('PASS browser + live renderer (simulated) '+map.version+' '+map.count);
   app.exit(0);

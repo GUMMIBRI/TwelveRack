@@ -389,6 +389,7 @@ document.getElementById('midi-in-select').addEventListener('change', function(e)
 });
 
 function sendHex(hex) {
+  if (localEditor) return false;
   if (!bridgeReady || !bridgeWs || bridgeWs.readyState !== 1) {
     setStatus('Bridge not connected');
     return false;
@@ -897,6 +898,7 @@ function sendRigTempo(bpm) {
 // ADOPT THE BROADCAST. Do not assume our send stuck; renderChainRow() runs
 // off the broadcast, so the row is always drawing what the hardware has.
 function sendChainOrder(newOrder) {
+  if(localEditor)return localOrder(newOrder);
   if (!bridgeMidiReady) { appLog('sendChainOrder: bridge not ready'); return false; }
   if (!currentChainInput) { appLog('sendChainOrder: no input block yet'); return false; }
   if (!newOrder || newOrder.length !== 10) {
