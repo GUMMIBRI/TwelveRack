@@ -5,7 +5,7 @@ Firmware, a USB flasher and a MIDI editor for the **Avid Eleven Rack**.
 | Download | What to do |
 |---|---|
 | [Twelve Edit · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.1) | Extract the whole ZIP, launch Twelve Edit.exe and open the DFU that matches your rack. Browse offline or connect for MIDI editing. |
-| [T7 firmware](https://github.com/GUMMIBRI/TwelveRack/releases/tag/firmware) | [What to test](results/t7.md) · [40 amp positions](results/t6-slots.csv) |
+| [T8 firmware](https://github.com/GUMMIBRI/TwelveRack/releases/tag/firmware) | [Preset compatibility](results/t8.md) · [40 amp positions](results/t8-slots.csv) |
 | [Twelve Rack Flasher · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/flasher-v1.0.0) | Read the [USB setup and recovery instructions](uploader/README.md) before writing. |
 
 [Engineering handoff](llms.txt) · [Offline builder](builder/README.md) · [USB uploader](uploader/README.md) · [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)
@@ -17,13 +17,19 @@ Firmware, a USB flasher and a MIDI editor for the **Avid Eleven Rack**.
 
 [Source and build instructions](editor/README.md) · [License and credits](editor/NOTICE) · [Original preview source](https://github.com/GUMMIBRI/Twelve-Edit/tree/b2c0ac12c981e1d5aa5cac903188ac60277d04c4)
 
-Based on Charles Wardick’s Eleven Edit with earlier protocol work by Guillaume Schmid. Choose the matching local firmware file for the amp names and control profiles. The editor supports stock 33 and T6/T7 40-position layouts. Cab and Mic share a per-rig Off switch. Opening a file in Twelve Edit never flashes the rack.
+Based on Charles Wardick’s Eleven Edit with earlier protocol work by Guillaume Schmid. Choose the matching local firmware file for the amp names and control profiles. The editor supports stock 33 and T6–T8 40-position layouts. Cab and Mic share a per-rig Off switch. Opening a file in Twelve Edit never flashes the rack.
 
-## T7 · Start at factory c1
+## T8 · Original presets and seven extra amps
 
-T7 keeps T6’s 40 amp positions and adds twelve rigs using native pedals and reverbs. Look for **T7 01 JRC Lg Plate** at lowercase **c1**. Compare it with **a1**. For 5150 II X try **a4 → c4 → e1 → e4**. Please report whether the hardware selector reaches all seven relocated vintage amps after DC Bass and saves them correctly.
+T8 restores the original 33 amp positions, their rig IDs and all 104 factory rigs. The T7 listening tests are gone. Look for **Big Blue** at **a1**. After DC Bass (33), check for **800 TS Mod**, **Powerball X**, **VH4 Mud X**, **5150 II X**, **800 50W**, **Tread Raw** and **M2 Cap Mod** at 34–40.
 
-The release titled **2.0.2 T7** contains our 2.0.1-based T7 image. Its DFU revision remains 2.0.1. [Check the hash and see all listening tests](results/t7.md).
+**Coming from T5–T7?** Rigs saved with amps at 01–07 or 34–40 need manual reassignment to retain their custom sound. [See the slot map and test plan](results/t8.md). Keep your original backups. The 1×15 Open Back still shares mic responses.
+
+[Offline checks](results/t8-checks.json) passed. Physical selection and recall on T8 remain unverified. The USB revision is 2.0.1. The existing Twelve Edit preview may display that revision instead of the T8 label when you open the file.
+
+## Earlier T7 listening tests
+
+[Archived T7 rig guide](results/t7.md) · [T6 and T7 slot order](results/t6-slots.csv)
 
 ## Twelve Rack Flasher for Windows
 
@@ -68,7 +74,7 @@ With Python 3, run the read-only checker on a local file. It needs no packages o
 python read_11r.py "your-file.dfu"
 ```
 
-It recognizes stock 2.0.1 and T1 through T7 by exact hash. It checks the controller, DSP sections and menu labels. For the experimental images it also compares the amp records and keys. Unknown files stop before model offsets are applied. The [T1](results/t1-checks.json) and [T2](results/t2-checks.json) reports include additional simulations from the build process.
+It recognizes stock 2.0.1 and T1 through T8 by exact hash. It checks the controller, DSP sections and menu labels. For the experimental images it also compares the amp records and keys. Unknown files stop before model offsets are applied. The [T1](results/t1-checks.json) and [T2](results/t2-checks.json) reports include additional simulations from the build process.
 
 ## Where a second pair of eyes would help
 
@@ -80,6 +86,6 @@ Please share a file hash and a minimal reproduction in issues. Leave firmware, d
 
 ## Related work
 
-Thanks to the [Eleven Rack community project](https://github.com/kdbo/elevenrack-community) for its public work on user IRs and [stock restoration](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md). Its restore utility leaves a running 2.0.1 alone. All seven experiments also advertise 2.0.1, so that utility cannot be assumed to roll them back.
+Thanks to the [Eleven Rack community project](https://github.com/kdbo/elevenrack-community) for its public work on user IRs and [stock restoration](https://github.com/kdbo/elevenrack-community/blob/main/docs/restore-2.0.1.md). Its restore utility leaves a running 2.0.1 alone. All eight experiments also advertise 2.0.1, so that utility cannot be assumed to roll them back.
 
 Twelve Rack is independent of Avid, HeadRush, M-Audio and the community project. All product names belong to their respective owners.
