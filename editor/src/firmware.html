@@ -28,15 +28,42 @@ article{padding:clamp(22px,2.5vw,42px)}h1{font-size:clamp(26px,3vw,44px);letter-
 #pictures{display:flex;gap:16px;flex-wrap:wrap}figure{margin:0;text-align:center;font-size:12px;color:var(--muted)}
 figure img{display:block;max-height:66px;max-width:135px;margin:0 auto 5px;object-fit:contain}
 #artnote{font-size:13px;color:var(--amber);margin-bottom:12px}
+[hidden]{display:none!important}
+#welcome{min-height:calc(100vh - 72px);display:grid;place-items:center;overflow:auto;padding:32px 0}
+#welcome>div{width:min(760px,92vw)}
+#welcome h1{margin:12px 0}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:28px 0 18px}
+#choices button{text-align:left;background:#191c21;padding:24px;display:grid;gap:10px;border-radius:12px}
+#choices strong{font-size:21px}
+#choices small{min-height:48px}
+#choices span{color:var(--amber);font-size:15px}
+#choices button:hover,#choices button:focus-visible{background:#242933;border-color:var(--amber)}
+#problem{color:var(--amber)}
+header button[aria-pressed=true]{color:var(--amber);border-color:#926d44}
+#open,#stock,#art,#connect{white-space:nowrap}
+@media(max-width:1050px){header{gap:9px;padding:0 2vw}header button{padding:10px}header b{font-size:18px}}
+@media(max-width:800px),(max-height:540px){body{overflow:auto}section{min-height:340px}header{flex-wrap:wrap;height:auto;padding:12px}#welcome{min-height:0}}
 </style></head><body>
 <header><b><span>TWELVE</span> EDIT</b><span id="status">Offline</span>
-<button id="art">Avid graphics…</button><button id="open">Open firmware…</button><button id="connect" disabled>Connect to rack →</button></header>
-<main><nav><strong id="file">Eleven Rack</strong><span id="count"></span><input type="search" id="filter" aria-label="Find amp" placeholder="Find an amp or slot" disabled></nav>
+<button id="stock" hidden>Stock Eleven Rack</button><button id="open" hidden>Open DFU…</button>
+<button id="art" hidden>Avid graphics…</button><button id="connect" hidden disabled>Connect to rack →</button></header>
+<main id="welcome"><div>
+<h2>Eleven Rack · 2.0.1</h2>
+<h1>Which firmware is on your rack?</h1>
+<p>Choose an amp list to browse offline. You can connect when you're ready.</p>
+<div id="choices">
+<button id="start-stock"><strong>Stock Eleven Rack</strong><small>All 33 original amps and controls. No firmware file needed.</small><span>Use stock amps →</span></button>
+<button id="start-file"><strong>Custom firmware</strong><small>Read the amp names and controls from the DFU you installed.</small><span>Choose a DFU…</span></button>
+</div>
+<p id="problem" role="alert"></p>
+<p>We'll remember your choice. Opening a file never installs firmware.</p>
+</div></main>
+<main id="browser" hidden><nav><strong id="file">Eleven Rack</strong><span id="count"></span><input type="search" id="filter" aria-label="Find amp" placeholder="Find an amp or slot" disabled></nav>
 <section><div id="list"></div><article><div id="artnote" role="status"></div>
 <h2 id="position">Getting started</h2><h1 id="name">Choose your firmware</h1>
 <p id="profile"></p><div id="pictures"></div><div id="controls"></div><div id="rigs"></div><p id="hint"></p>
 </article></section>
-<footer>Match the file to the rack before connecting. Opening a DFU only reads the file.<span id="hash"></span></footer>
+<footer>Check that the amp list matches your rack before connecting.<span id="hash"></span></footer>
 </main>
 <script src="js/state.js"></script><script src="js/protocol.js"></script>
 <script src="js/chain-graphics.js"></script><script src="js/twelve-map.js"></script><script src="js/twelve-browser.js"></script>

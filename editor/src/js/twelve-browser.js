@@ -68,24 +68,26 @@
     else el('list').textContent='No matching amps. Clear the search to see every slot.';
   }
   function openMap(map){
-    fw=map; selected=null;artwork();
+    fw=map; selected=null;rows=[];artwork();
+    const ready=!!fw?.entries;
+    el('welcome').hidden=ready;
+    for(const id of ['browser','stock','open','art','connect']) el(id).hidden=!ready;
+    el('problem').textContent=fw?.error||'';
     el('filter').value='';el('filter').disabled=el('connect').disabled=true;
     el('list').scrollTop=0;
-    if(!fw?.entries){
+    if(!ready){
       el('list').replaceChildren();el('controls').replaceChildren();
-      el('name').textContent=fw?'Unable to open this file':'Choose your firmware';
-      el('profile').textContent=fw?.error||'Select the .dfu installed on your Eleven Rack to view every amp and its controls.';
-      el('position').textContent='Getting started';el('file').textContent='Eleven Rack';
-      for(const id of ['count','hash','rigs','hint']) el(id).textContent='';
-      const p=document.createElement('p');p.id='help';p.textContent='Stock 2.0.1 has 33 amps. T6–T8 have 40. T8 restores the stock order and adds amps at 34–40.';el('list').append(p);
       return;
     }
     rows=twelveRows(fw);
+    el('stock').setAttribute('aria-pressed',String(!!fw.builtIn));
+    el('open').setAttribute('aria-pressed',String(!fw.builtIn));
     el('file').textContent=fw.filename; el('count').textContent=fw.version+'   /   '+fw.count+' amps';
-    el('hash').textContent=fw.digest.slice(0,10);el('hash').title=fw.digest;
+    el('hash').textContent=fw.builtIn?'Built-in':fw.digest.slice(0,10);el('hash').title=fw.builtIn?'No DFU required':fw.digest;
     el('filter').disabled=el('connect').disabled=false;render();
   }
-  el('open').onclick=async()=>{ const map=await api.openFirmware(); if(map) openMap(map); };
+  el('start-stock').onclick=el('stock').onclick=async()=>{const map=await api.useStock(); if(map) openMap(map);};
+  el('start-file').onclick=el('open').onclick=async()=>{const map=await api.openFirmware(); if(map) openMap(map);};
   el('filter').oninput=render;
   el('connect').onclick=()=>{el('connect').disabled=true;api.connectEditor();};
   openMap(api.getTwelveMap());scan(false);

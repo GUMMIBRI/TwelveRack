@@ -8,6 +8,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   getTwelveMap: ()=>ipcRenderer.sendSync('twelve-map'),
+  useStock: ()=>ipcRenderer.invoke('twelve-stock'),
   openFirmware: ()=>ipcRenderer.invoke('twelve-open'),
   connectEditor: ()=>ipcRenderer.invoke('twelve-connect'),
   // Java bridge process (ElevenRackBridge.jar) — the renderer talks MIDI

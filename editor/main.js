@@ -1403,14 +1403,23 @@ ipcMain.on('app-ready', function() {
   }
 });
 
-const {loadMap}=require('./src/js/twelve-load');
+const {loadMap,stockMap,restoreMap}=require('./src/js/twelve-load');
 let selectedMap=null, live=false;
 function chooseMap(file) {
-  try { selectedMap=loadMap(file); }
+  try {
+    selectedMap=loadMap(file);
+    storeSet('ampSource',{mode:'file',file:path.resolve(file),digest:selectedMap.digest});
+  }
   catch(error) { selectedMap={error:error.message}; }
   return selectedMap;
 }
 ipcMain.on('twelve-map', e=>{e.returnValue=selectedMap;});
+ipcMain.handle('twelve-stock', e=>{
+  if(live || e.sender!==mainWindow.webContents) return null;
+  selectedMap=stockMap();
+  storeSet('ampSource',{mode:'stock'});
+  return selectedMap;
+});
 ipcMain.handle('twelve-open', async e=>{
   if(live || e.sender!==mainWindow.webContents) return null;
   const result=await dialog.showOpenDialog(mainWindow,{title:'Choose installed Eleven Rack firmware',
@@ -1510,6 +1519,7 @@ app.whenReady().then(function() {
   logWrite('Launch argv: [' + process.argv.join('] [') + ']  /AUDIOON=' + audioAutoStart);
   const file=process.argv.slice(1).find(a=>/\.dfu$/i.test(a));
   if (file) chooseMap(file);
+  else selectedMap=restoreMap(storeGet('ampSource',null));
   createWindow();
 });
 

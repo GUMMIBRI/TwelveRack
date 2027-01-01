@@ -2,8 +2,9 @@
 // blocks network traffic and never starts a MIDI bridge or loads main.js.
 const {app,BrowserWindow,ipcMain,session}=require('electron');
 const path=require('path'),assert=require('assert').strict;
-const {loadMap}=require('../src/js/twelve-load');
-const map=loadMap(process.argv[2]);
+const {loadMap,stockMap}=require('../src/js/twelve-load');
+const map=process.argv[2]?loadMap(process.argv[2]):stockMap();
+let current=null;
 app.setPath('userData',path.resolve(__dirname,'../assets-local/test-user'));
 app.disableHardwareAcceleration();
 const assetDir=path.join(__dirname,'../assets');
@@ -13,7 +14,9 @@ ipcMain.handle('scan-avid-graphics',()=>({ok:true,families:{
   'Eleven Distortion UI':{dir:assetDir,files:['GreenJVCOD.png']},
   'Eleven Reverb UI':{dir:assetDir,files:['StereoReverb.png']}
 }}));
-ipcMain.on('twelve-map',e=>{e.returnValue=map;});
+ipcMain.on('twelve-map',e=>{e.returnValue=current;});
+ipcMain.handle('twelve-stock',()=>current=stockMap());
+ipcMain.handle('twelve-open',()=>current=map);
 for(const topic of ['get-bank-cache','get-tone-knob-order','get-number-display-mode','get-zoom','set-zoom','get-captures-dir','check-avid-editor','start-watchdog','get-app-version','get-logs-enabled','get-midi-stack-status','get-startup-mode','get-bridge-status','get-saved-ports']) {
   ipcMain.handle(topic,()=>topic==='get-zoom'?1:topic==='get-app-version'?'TEST':null);
 }
@@ -26,6 +29,19 @@ app.whenReady().then(async()=>{
       return done({redirectURL:require('url').pathToFileURL(path.join(assetDir,'icon.png')).href});
     done({cancel:!d.url.startsWith('file:')&&!d.url.startsWith('data:')});
   });
+  await w.loadFile(path.join(__dirname,'../src/firmware.html'));
+  assert.ok(await run("!document.querySelector('#welcome').hidden && document.querySelector('#connect').disabled"));
+  async function pick(id){
+    await run("document.getElementById('"+id+"').onclick().then(()=>true)");
+    assert.ok(await run("document.querySelector('#welcome').hidden && !document.querySelector('#connect').disabled"));
+  }
+  await pick('start-stock');
+  assert.equal(await run("document.querySelectorAll('#list button').length"),33);
+  await pick('open');
+  await pick('stock');
+  await w.loadFile(path.join(__dirname,'../src/firmware.html'));
+  assert.equal(await run("document.querySelector('#file').textContent"),'Stock Eleven Rack');
+  await pick('open');
   await w.loadFile(path.join(__dirname,'../src/firmware.html'));
   if(map.version==='T7'){
     await new Promise(r=>setTimeout(r,300));

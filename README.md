@@ -2,9 +2,11 @@
 
 Firmware, a USB flasher and a MIDI editor for the **Avid Eleven Rack**.
 
+[Credits and acknowledgments](editor/CREDITS.md) · Charles Wardick’s Eleven Edit · Guillaume Schmid’s ElevenHack · Koen de Boeve’s Eleven Rack community research
+
 | Download | What to do |
 |---|---|
-| [Twelve Edit · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.1) | Extract the whole ZIP, launch Twelve Edit.exe and open the DFU that matches your rack. Browse offline or connect for MIDI editing. |
+| [Twelve Edit Preview 2 · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.2) | Extract the whole ZIP, launch Twelve Edit.exe and choose **Stock Eleven Rack** or **Custom firmware**. Stock needs no file. Browse offline or connect for MIDI editing. |
 | [T8 firmware](https://github.com/GUMMIBRI/TwelveRack/releases/tag/firmware) | [Preset compatibility](results/t8.md) · [40 amp positions](results/t8-slots.csv) |
 | [Twelve Rack Flasher · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/flasher-v1.0.0) | Read the [USB setup and recovery instructions](uploader/README.md) before writing. |
 
@@ -17,7 +19,7 @@ Firmware, a USB flasher and a MIDI editor for the **Avid Eleven Rack**.
 
 [Source and build instructions](editor/README.md) · [License and credits](editor/NOTICE) · [Original preview source](https://github.com/GUMMIBRI/Twelve-Edit/tree/b2c0ac12c981e1d5aa5cac903188ac60277d04c4)
 
-Based on Charles Wardick’s Eleven Edit with earlier protocol work by Guillaume Schmid. Choose the matching local firmware file for the amp names and control profiles. The editor supports stock 33 and T6–T8 40-position layouts. Cab and Mic share a per-rig Off switch. Opening a file in Twelve Edit never flashes the rack.
+Based on Charles Wardick’s Eleven Edit with earlier protocol work by Guillaume Schmid. Stock 2.0.1 owners can use the built-in list. Custom firmware owners can open the matching DFU for amp names and control profiles. The app remembers the choice and starts offline. The editor supports stock 33 and T6–T8 40-position layouts. Cab and Mic share a per-rig Off switch. Opening a file in Twelve Edit never flashes the rack.
 
 ## T8 · Original presets and seven extra amps
 
@@ -25,7 +27,7 @@ T8 restores the original 33 amp positions, their rig IDs and all 104 factory rig
 
 **Coming from T5–T7?** Rigs saved with amps at 01–07 or 34–40 need manual reassignment to retain their custom sound. [See the slot map and test plan](results/t8.md). Keep your original backups. The 1×15 Open Back still shares mic responses.
 
-[Offline checks](results/t8-checks.json) passed. Physical selection and recall on T8 remain unverified. The USB revision is 2.0.1. The existing Twelve Edit preview may display that revision instead of the T8 label when you open the file.
+[Offline checks](results/t8-checks.json) passed. Physical selection and recall on T8 remain unverified. The USB revision is 2.0.1. Twelve Edit Preview 2 recognizes the T8 file by its hash.
 
 ## Earlier T7 listening tests
 

@@ -1,19 +1,27 @@
 // Offline test with user-supplied DFUs. Never opens MIDI.
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const assert=require('node:assert/strict');
-const {loadMap}=require('../src/js/twelve-load');
+const {loadMap,stockMap,restoreMap}=require('../src/js/twelve-load');
 const {parse}=require('../src/js/firmware');
 const context=vm.createContext({window:{addEventListener(){}},appLog(){},assert,Buffer});
 for(const name of ['state','protocol','twelve-map']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/js',name+'.js'),'utf8'),context);
 }
-if(process.argv.length===2) throw Error('Pass one or more DFU files as arguments.');
-for(const filename of process.argv.slice(2)){
-  const fw=context.fw=loadMap(filename);
-  const bytes=fs.readFileSync(filename);
-  assert.throws(()=>parse(bytes.subarray(1)));
-  bytes[10241]^=1;
-  assert.throws(()=>parse(bytes),/checksum/);
+assert.equal(restoreMap(null),null);
+assert.deepEqual(restoreMap({mode:'stock'}),stockMap());
+assert.ok(restoreMap({mode:'file',file:path.resolve('missing.dfu')}).error);
+for(const filename of [null,...process.argv.slice(2)]){
+  const fw=context.fw=filename?loadMap(filename):stockMap();
+  if(filename){
+    const choice={mode:'file',file:path.resolve(filename),digest:fw.digest};
+    assert.deepEqual(restoreMap(choice),fw);
+    assert.ok(restoreMap({...choice,digest:'changed'}).error);
+    if(fw.digest===stockMap().digest) assert.deepEqual(fw.entries,stockMap().entries);
+    const bytes=fs.readFileSync(filename);
+    assert.throws(()=>parse(bytes.subarray(1)));
+    bytes[10241]^=1;
+    assert.throws(()=>parse(bytes),/checksum/);
+  }
   vm.runInContext('('+function(){
     const rows=applyTwelve(fw);
     assert.equal(rows.length,fw.count);
