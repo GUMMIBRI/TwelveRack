@@ -5,6 +5,7 @@ data = pathlib.Path(sys.argv[1]).read_bytes()
 sha = lambda buf: hashlib.sha256(buf).hexdigest()
 u32 = lambda buf, pos: struct.unpack_from("<I", buf, pos)[0]
 tag = {
+    "383efad898db706416b5ca76a446740b3df181e0078e9837f981a38216ead747": "T8",
     "fae3ae90461e956759227681057cdf465ec1cac9d201d56dec6bcd154ae58908": "T7",
     "8d2aa672c46db00882cab3f93b78dd5220352ea3fc7ff5c8e76286ec185a3068": "T6",
     "e5ab3be251c02f3aae12a3dae9e125b86b967ba2550864bced0955ec1f9a02c8": "T5",
@@ -61,29 +62,32 @@ if tag != "stock":
         mem[addr] = s[10][1][k+8:k+4104]
     body = b"".join(mem[0x8013ace0+j*4096] for j in range(13))
     rows = [body[i*1304:(i+1)*1304] for i in range(40)]
-    assert len(set(rows)) == {"T1":36, "T2":37, "T3":37, "T4":38, "T5":40,"T6":40,"T7":40}[tag]
+    assert len(set(rows)) == {"T1":36, "T2":37, "T3":37, "T4":38, "T5":40,"T6":40,"T7":40,"T8":40}[tag]
     front=tag in ("T5","T6","T7")
-    if front:
-        assert sha(rows[6])=="d55a51a13b951619f8ddc963f831b8dea5449a95ff297467d0b231b7844f633b"
-        assert sha(rows[3])=="9aa7bb84b1a9ec4fd5ac3065d7c552cf9ebc3b9ffeb09863b918dd664a6f5e21"
-        assert u32(rows[1],43*4)==u32(rows[1],49*4)
+    modern=front or tag=="T8"
+    if modern:
+        added=rows[:7] if front else rows[33:]
+        assert sha(added[6])=="d55a51a13b951619f8ddc963f831b8dea5449a95ff297467d0b231b7844f633b"
+        assert sha(added[3])=="9aa7bb84b1a9ec4fd5ac3065d7c552cf9ebc3b9ffeb09863b918dd664a6f5e21"
+        assert u32(added[1],43*4)==u32(added[1],49*4)
         for i,(r,w) in enumerate(((1,37),(1,43),(2,37),(2,43))):
-            if tag in ("T6","T7") and (r,w)==(2,43):
-                assert u32(rows[r],w*4)==u32(rows[22],w*4)==0x80226d7c
+            if tag in ("T6","T7","T8") and (r,w)==(2,43):
+                assert u32(added[r],w*4)==u32(rows[22],w*4)==0x80226d7c
                 continue
-            obj=u32(rows[r],w*4)
+            obj=u32(added[r],w*4)
             assert obj==0x80147ca0+8*i
             vt,ptr=struct.unpack_from("<II",body,obj-0x8013ace0)
             assert vt==0x808116f0 and ptr==(0x80136ce0,0x8014bce0)[i//2]+4*(i%2)
-            assert u32(rows[r],(w-1)*4)==2048
+            assert u32(added[r],(w-1)*4)==2048
     else:
         assert rows[38:40] == [rows[19],rows[22]]
     if tag == "T4":
         assert sha(rows[37])=="d55a51a13b951619f8ddc963f831b8dea5449a95ff297467d0b231b7844f633b"
         assert struct.unpack_from("<II",rows[37],26*4)==(0x8029cae0,0x8029cad8)
         assert rows[37]!=rows[15]
-    elif not front:
+    elif not modern:
         assert rows[37]==rows[16]
+    custom_slots = set(range(7) if front else range(33,40) if modern else (0,34,35,36,37,38,39))
     keys = []
     for i in range(40):
         key, index = struct.unpack_from("<II", body, 52320+i*8)
@@ -91,7 +95,7 @@ if tag != "stock":
         keys.append(key)
         if i >= 33:
             assert key.to_bytes(4,"big") == ("R4%02d" % (i+1)).encode()
-        if (i < 7 if front else i == 0 or i >= 34):
+        if i in custom_slots:
             dsp = u32(body, 52160+i*4)-0x8013ace0
             panel = u32(a, table+i*4)-0x48000
             assert 52640 <= dsp < len(body)
@@ -99,7 +103,7 @@ if tag != "stock":
     assert len(set(keys)) == 40
     pv=3 if front else 36
     print(pv+1,"record SHA-256",sha(rows[pv]))
-    if tag in ("T2", "T3", "T4","T5","T6","T7"):
+    if tag in ("T2", "T3", "T4","T5","T6","T7","T8"):
         assert rows[pv] != rows[22]
         hashes = [
             "8172ddc6f0f4c6a4fe0b6aa054dd5a000807833740b3dc2d34950d5a403467e0",
@@ -118,12 +122,19 @@ if tag != "stock":
                 assert sha(lut) == hashes[i]
             else:
                 base = (0x80134ce0,0x8014cce0)[i//2]
-                if front:base=(0x80132ce0,0x80147ce0)[i//2]
+                if modern:base=(0x80132ce0,0x80147ce0)[i//2]
                 assert ptr == base + 4*(i%2)
                 pair = b"".join(mem[base+k*4096] for k in range(4))
                 lut = b"".join(pair[j:j+4] for j in range(4*(i%2),16384,8))
                 assert len(lut) == 8192
             print("Stage",i+1,hex(ptr),sha(lut))
+if tag=="T8":
+    assert all(a[i]==40 for i in (0x8f22,0x992c,0xb33a,0xb4a4,0xc900,0xc914,0xc95a,0xc96c,0xc9c8,0xa86e,0xadd2,0xb4b8))
+    assert a[table:table+132]==a[0x205c4:0x20648]
+    for addr,size,offset in [(0x806f9cac,264,52320),(0x806fd2f8,132,52160)]:
+        start=addr-s[8][0]
+        assert s[8][1][start:start+size]==body[offset:offset+size]
+    print('T8 original 33 amp IDs and panel and DSP name pointers passed')
 if tag in ("T6","T7"):
     assert all(a[i]==40 for i in (0x8f22,0x992c,0xb33a,0xb4a4,0xc900,0xc914,0xc95a,0xc96c,0xc9c8,0xa86e,0xadd2,0xb4b8))
     # Independent search of the two embedded factory banks.

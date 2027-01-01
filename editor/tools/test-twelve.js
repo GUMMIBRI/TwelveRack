@@ -18,6 +18,14 @@ for(const filename of process.argv.slice(2)){
     const rows=applyTwelve(fw);
     assert.equal(rows.length,fw.count);
     assert.equal(new Set(rows.map(x=>x.key)).size,fw.count);
+    if(fw.version==='T8'){
+      for(let i=0;i<33;i++){
+        assert.equal(fw.entries[i].profile,i);
+        assert.equal(twelveStockIds[rows[i].id],rows[i].profileKey);
+      }
+      assert.equal(rows.slice(33).map(r=>r.name).join('|'),'800 TS Mod|Powerball X|VH4 Mud X|5150 II X|800 50W|Tread Raw|M2 Cap Mod');
+      assert.equal(fw.entries.slice(33).map(x=>x.profile).join(),'14,22,22,22,14,19,15');
+    }
     if(['T6','T7'].includes(fw.version)){
       assert.equal(fw.entries.map(x=>x.profile).join(),[14,22,22,22,14,19,15,...Array.from({length:26},(_,i)=>i+7),0,1,2,3,4,5,6].join());
       assert.equal(rows[3].profileKey,'rb01b_red');

@@ -56,7 +56,7 @@
       return {count,entries,expanded:false};
     }
     check([0x8f22,0x992c,0xb33a,0xb4a4,0xc900,0xc914,0xc95a,0xc96c,0xc9c8].every(x=>arm[x]===count),
-      'This build contains 40 records but lacks the T6 selector. Use T6 or T7.');
+      'This build contains 40 records but lacks the expanded selector. Use T6, T7 or T8.');
     // Decode the controller's Thumb BL targets to locate its profile and feedback maps.
     function map(offset,skip,first){
       const x=a.h(offset),y=a.h(offset+2);

@@ -1,6 +1,14 @@
 # Eleven Rack custom firmware | Native 40 engineering handoff
 
-> Eleven Rack Expansion Pack 2.0.1. T7 ran on hardware and reported CPU usage on both DSPs. The bypass shortcut and NAM A2 Full timing work remain offline. Visibility and recall of positions 34 through 40 still need confirmation.
+> Eleven Rack Expansion Pack 2.0.1. T8 restores stock preset mapping offline. T7 ran on hardware and reported CPU usage on both DSPs. The bypass shortcut and NAM A2 Full timing work remain offline. Visibility and recall of positions 34 through 40 still need confirmation.
+
+## T8 stock order | 2027-01-01
+
+Eleven Native 40 T8.dfu / 5,515,026 bytes / SHA-256 383efad898db706416b5ca76a446740b3df181e0078e9837f981a38216ead747
+
+Stock positions 01–33 retain their serialized keys, startup rows, names and controller profiles. T7 positions 01–07 moved to 34–40 in the same order. Both embedded copies of the 104 factory rigs match 2.0.1, replacing the T7 audition bank. The 1×15 Open Back retains the T7 response sharing. No user rig conversion is automatic. A T5–T7 saved rig that used 01–07 or 34–40 needs manual reassignment to keep its sound. T8 leaves T7 DSP instructions unchanged. See results/t8.md and results/t8-slots.csv. Treat references to the earlier test rigs below as version specific.
+
+Offline evidence includes 8,320 rig field round trips, 128 knob values, 1,000 control labels, matching Twelve Edit readback and simulated transfers at both block sizes. Check 34 after DC Bass, 40 M2 Cap Mod, stock preset recall and a new saved rig on hardware separately. No T8 flash or hardware test yet.
 
 ## T7 bypass and NAM A2 Full | 2026-12-31
 
@@ -37,7 +45,7 @@ These loops total 20,172 cycles, equivalent to 22.0% of one DSP period across fo
 
 **Next decision.** Map the active instances to each chip, verify the buffer and control contracts, then compare matched per-chip timings with the workers called and skipped. For a dedicated NAM path, measure required audio transport, cross-chip handoff, level control, mutes and memory waits together. Keep the stock path available for tails and transitions. T7 has no live NAM player. Hardware savings and sustained A2 Full playback are unverified.
 
-## Start here
+## Earlier T6 test plan
 
 Check for Tweed Lux after DC Bass and all seven vintage amps through Black Mini. Compare T6 positions 02, 03 and 04 against 23 in the same rig with cabinet processing enabled. Keep menu visibility, audio behavior and rig recall as three separate observations.
 

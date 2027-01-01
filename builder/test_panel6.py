@@ -35,12 +35,13 @@ class Panel:
         self.u.ctl_flush_tb()
         return target
 
-def test(ctrl,stock):
+def test(ctrl,stock,*,stock_first=False):
     before=Panel(stock)
     after=Panel(ctrl)
     for i in range(40):
-        host=[14,22,22,22,14,19,15][i] if i<7 else (i if i<33 else i-33)
-        cab=14 if i<7 else host
+        j = (i+33 if i<7 else i-33 if i>=33 else i) if stock_first else i
+        host=[14,22,22,22,14,19,15][j] if j<7 else (j if j<33 else j-33)
+        cab=14 if j<7 else host
         before.model(host)
         after.model(i)
         for site in plan.SWITCHES:
@@ -75,6 +76,10 @@ def test(ctrl,stock):
         return bins
     old=exercise(before,33)
     new=exercise(after,40)
+    if stock_first:
+        return dict(profile_positions=40,control_labels=1000,stock_max=old[-1]+1,
+                    expanded_max=new[-1]+1,knob_values=128,first_added_value=new.index(33),
+                    last_added_value=new.index(39),scope='Emulated controller routines, no hardware')
     return dict(profile_positions=40,control_labels=1000,stock_max=old[-1]+1,
                 t6_max=new[-1]+1,knob_values=128,first_fender_value=new.index(33),
                 last_fender_value=new.index(39),scope='Emulated controller routines, no hardware')

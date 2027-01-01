@@ -1,5 +1,9 @@
 # Reproduce Native 40 offline
 
+## T8 from stock and T7
+
+Set `RACK_STOCK` to the stock 2.0.1 DFU and put the verified T7 image in `out/Eleven Native 40 T7.dfu`. Install the requirements below and Unicorn 2.1.4. Run `python builder/inspect_sections.py` using TI tools 7.4.24 to generate the stock listing, then `python builder/t8.py`. This route needs no donor application. The builder checks both input hashes and the expected output hash. Verify with `python read_11r.py "out/Eleven Native 40 T8.dfu"`. See [T8 compatibility](../results/t8.md) before testing.
+
 Use a local checkout on Windows. The Python builder has no USB transport. Reproducing an exact image does not establish that it boots or produces usable audio.
 
 ## Inputs

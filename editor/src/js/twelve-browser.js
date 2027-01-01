@@ -77,7 +77,7 @@
       el('profile').textContent=fw?.error||'Select the .dfu installed on your Eleven Rack to view every amp and its controls.';
       el('position').textContent='Getting started';el('file').textContent='Eleven Rack';
       for(const id of ['count','hash','rigs','hint']) el(id).textContent='';
-      const p=document.createElement('p');p.id='help';p.textContent='Supported layouts  ·  Stock 2.0.1 (33 amps), T6 and T7 (40 amps).';el('list').append(p);
+      const p=document.createElement('p');p.id='help';p.textContent='Stock 2.0.1 has 33 amps. T6–T8 have 40. T8 restores the stock order and adds amps at 34–40.';el('list').append(p);
       return;
     }
     rows=twelveRows(fw);

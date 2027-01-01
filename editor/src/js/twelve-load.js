@@ -1,6 +1,7 @@
 const {parse}=require('./firmware');
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const versions={
+  '383efad898db706416b5ca76a446740b3df181e0078e9837f981a38216ead747':'T8',
   '8d2aa672c46db00882cab3f93b78dd5220352ea3fc7ff5c8e76286ec185a3068':'T6',
   'fae3ae90461e956759227681057cdf465ec1cac9d201d56dec6bcd154ae58908':'T7'
 };
