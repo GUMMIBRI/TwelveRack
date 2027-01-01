@@ -7,6 +7,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  isMac: process.platform === 'darwin',
   getTwelveMap: ()=>ipcRenderer.sendSync('twelve-map'),
   useStock: ()=>ipcRenderer.invoke('twelve-stock'),
   openFirmware: ()=>ipcRenderer.invoke('twelve-open'),

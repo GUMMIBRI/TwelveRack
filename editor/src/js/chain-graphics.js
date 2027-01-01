@@ -172,7 +172,7 @@ function setAvidGraphicsManifest(manifest) {
 function pathToFileUrl(p) {
   const norm = p.replace(/\\/g, '/');
   const parts = norm.split('/').map((part,i)=>i===0 && /^[A-Za-z]:$/.test(part) ? part : encodeURIComponent(part));
-  return (norm.startsWith('//') ? 'file:' : 'file:///') + parts.join('/');
+  return (norm.startsWith('//') ? 'file:' : norm.startsWith('/') ? 'file://' : 'file:///') + parts.join('/');
 }
 
 // Returns a file:// src for a chain-row block's thumbnail, or null if no

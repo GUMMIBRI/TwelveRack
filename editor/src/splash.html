@@ -94,7 +94,10 @@
   window.electronAPI.onSplashShowGate((data) => {
     progressView.classList.add('hidden');
     gateView.classList.add('open');
-    if (data && data.reason === 'java') {
+    if (window.electronAPI.isMac && data && /^java/.test(data.reason)) {
+      gateMsg.textContent='The bundled Java runtime could not start. Check that the download matches your Mac and extract the complete app again.';
+      retryBtn.style.display='none';
+    } else if (data && data.reason === 'java') {
       // Java runtime missing/unreachable (2026-09-05) — the bridge process
       // failed to spawn (ENOENT) rather than the usual "still scanning for
       // hardware" case, so this needs its own message instead of the
@@ -164,6 +167,7 @@
       retryBtn.style.display = 'none';
     } else {
       gateMsg.innerHTML = 'Unable to locate Eleven Rack. Make sure Eleven Rack is connected and turned on.<br>Click Try Again to rescan. Click Quit to close.';
+      if(window.electronAPI.isMac) gateMsg.textContent='No response from a unique Eleven Rack MIDI pair. Check MIDI Studio in Audio MIDI Setup and connect just one rack. If the ports are missing, quit and reopen for offline browsing.';
       retryBtn.style.display = '';
     }
   });

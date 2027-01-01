@@ -5,6 +5,7 @@ const path=require('path'),assert=require('assert').strict;
 const {loadMap,stockMap}=require('../src/js/twelve-load');
 const map=process.argv[2]?loadMap(process.argv[2]):stockMap();
 let current=null;
+require('fs').mkdirSync(path.resolve(__dirname,'../assets-local/test-user'),{recursive:true});
 app.setPath('userData',path.resolve(__dirname,'../assets-local/test-user'));
 app.disableHardwareAcceleration();
 const assetDir=path.join(__dirname,'../assets');
@@ -23,7 +24,7 @@ for(const topic of ['get-bank-cache','get-tone-knob-order','get-number-display-m
 app.whenReady().then(async()=>{
   const w=new BrowserWindow({show:false,width:1130,height:740,webPreferences:{preload:path.join(__dirname,'../preload.js'),contextIsolation:true,nodeIntegration:false}});
   const run=code=>w.webContents.executeJavaScript(code);
-  w.webContents.on('console-message',(_,l,m)=>{if(l>1)console.log(m.slice(0,160));});
+  w.webContents.on('console-message',(event,l,m)=>{if(l>1)console.log(String(m ?? event.message).slice(0,160));});
   session.defaultSession.webRequest.onBeforeRequest((d,done)=>{
     if(/(amp_lead800|GreenJVCOD|StereoReverb)\.png$/.test(d.url))
       return done({redirectURL:require('url').pathToFileURL(path.join(assetDir,'icon.png')).href});
@@ -56,6 +57,14 @@ app.whenReady().then(async()=>{
   assert.equal(await run("document.querySelector('#name').textContent"),map.entries.at(-1).label);
   await w.loadFile(path.join(__dirname,'../src/index.html'));
   await run("initMIDI=async()=>{}; startAvidGraphicsAutoScan=()=>{};void 0");
+  const pairTests=await run(`(()=>{
+    const input={index:0,name:'Eleven Rack Rig',desc:'',canIn:true};
+    const output={index:1,name:'Eleven Rack Rig',desc:'',canOut:true};
+    const din={...output,name:'Eleven Rack External',index:2};
+    return [macRigPair([input,output,din]),macRigPair([input,din]),macRigPair([]),
+      macRigPair([input,output,{...input,index:3}]),macRigPair([{...input,canOut:true}])];
+  })()`);
+  assert.deepEqual(pairTests,[[0,1],null,null,null,null]);
   await new Promise(r=>setTimeout(r,1200));
   const status=await run(`(()=>{
     const sel=document.getElementById('amp-select');

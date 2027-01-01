@@ -18,6 +18,18 @@ function isExternalMidiPort(name, desc) {
   var n = ((name||'') + ' ' + (desc||'')).toLowerCase();
   return n.includes('eleven') && n.includes('external');
 }
+// CoreMIDI exposes source and destination endpoints with similar names.
+// Never pick an External DIN port or guess between multiple racks.
+function macRigPair(devices) {
+  const candidates = devices.filter(d=>{
+    const text=(d.name+' '+d.desc).toLowerCase();
+    return /eleven[ _-]*rack/.test(text) && !/external|din\b|thru/.test(text);
+  });
+  const inputs=candidates.filter(d=>d.canIn);
+  const outputs=candidates.filter(d=>d.canOut);
+  if(inputs.length!==1 || outputs.length!==1 || inputs[0].index===outputs[0].index) return null;
+  return [inputs[0].index,outputs[0].index];
+}
 
 async function initMIDI() {
   applyStartupTimeoutOverride();
@@ -281,15 +293,23 @@ function populateBridgePorts(devices) {
     inSel.innerHTML  = '<option value="">— Select MIDI Input —</option>';
 
     var autoOut = -1, autoIn = -1;
+    const mac = window.electronAPI.isMac;
     devices.forEach(function(d) {
       var label = '[' + d.index + '] ' + d.name + (d.desc ? ' — ' + d.desc : '');
       var o1 = document.createElement('option'); o1.value = String(d.index); o1.textContent = label;
-      outSel.appendChild(o1);
+      if(!mac || d.canOut) outSel.appendChild(o1);
       var o2 = document.createElement('option'); o2.value = String(d.index); o2.textContent = label;
-      inSel.appendChild(o2);
+      if(!mac || d.canIn) inSel.appendChild(o2);
       if (autoOut < 0 && isExternalMidiPort(d.name, d.desc)) autoOut = d.index;
       if (autoIn  < 0 && isVendorSpecific(d.name, d.desc))   autoIn  = d.index;
     });
+
+    if(mac){
+      const pair=macRigPair(devices);
+      if(pair) finishPortSelection(pair[0],pair[1],devices);
+      else setStatus('No unique Eleven Rack MIDI pair. Check Audio MIDI Setup.');
+      return;
+    }
 
     if (autoIn >= 0 && autoIn === autoOut) {
       appLog('Port auto-detect: IN and OUT both matched device [' + autoIn + '] — treating as ambiguous, not auto-connecting');
@@ -339,6 +359,10 @@ function finishPortSelection(autoIn, autoOut, devices) {
 
 function connectBridgeMidi(inIdx, outIdx, devices) {
   if (!bridgeReady || !bridgeWs) return;
+  if(window.electronAPI.isMac){
+    const pair=macRigPair(devices || bridgePorts);
+    if(!pair || pair[0]!==inIdx || pair[1]!==outIdx) return;
+  }
   bridgeInIdx = inIdx; bridgeOutIdx = outIdx;
   bridgeWs.send(JSON.stringify({ cmd: 'connect', inPort: inIdx, outPort: outIdx }));
   var inDev  = (devices || bridgePorts).find(d => d.index === inIdx);

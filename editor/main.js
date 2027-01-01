@@ -22,8 +22,10 @@ const { exec, execFile, spawn } = require('child_process');
 // ghosting. Cheap to try, easy to revert if it makes no difference —
 // unlike the /NOGPU fix above, this one is UNVERIFIED, not confirmed.
 app.setName('Twelve Edit');
+fs.mkdirSync(path.join(app.getPath('appData'),'Twelve Edit'), {recursive:true});
 app.setPath('userData',path.join(app.getPath('appData'),'Twelve Edit'));
-app.setAppUserModelId('com.gummibri.twelveedit');
+const onMac = process.platform === 'darwin';
+if (process.platform === 'win32') app.setAppUserModelId('com.gummibri.twelveedit');
 
 // ════════════════════════════════════════════════════════════════════
 // /NOGPU — optional startup flag, same pattern as /LOGS below.
@@ -656,7 +658,7 @@ ipcMain.handle('browse-avid-dir', async function() {
       // a copied-out subset of the install still works. That loader is not
       // built yet — this is just the folder picker + rename.
       title: 'Choose Avid Graphics Folder',
-      defaultPath: storeGet('avidDir', 'C:\\Program Files'),
+      defaultPath: storeGet('avidDir', onMac ? '/Applications' : 'C:\\Program Files'),
       properties: ['openDirectory']
     });
     if (result.canceled || !result.filePaths || !result.filePaths.length) {
@@ -675,6 +677,13 @@ ipcMain.handle('browse-avid-dir', async function() {
 function avidRoot() {
   const chosen=storeGet('avidDir','');
   if(chosen && fs.existsSync(chosen)) return chosen;
+  if(onMac){
+    for(const dir of ['/Applications/Eleven Rack Editor.app','/Applications/Avid/Eleven Rack Editor.app',
+        '/Library/Application Support/Avid/Audio/Plug-Ins']){
+      if(fs.existsSync(dir))return dir;
+    }
+    return '';
+  }
   for(const root of [process.env.ProgramFiles,process.env['ProgramFiles(x86)']].filter(Boolean)){
     for(const dir of [path.join(root,'Avid','Eleven Rack Editor'),path.join(root,'Avid','ElevenRackEditor'),
         path.join(root,'Digidesign','Eleven Rack Editor'),path.join(root,'Eleven Rack Editor'),
@@ -862,8 +871,8 @@ function findBridgeJar() {
   return null;
 }
 
-const runtime = path.join(__dirname,'assets-local','runtime','bin','java.exe');
-const javaPath = fs.existsSync(runtime) ? runtime : 'java';
+const runtime = path.join(__dirname,'assets-local','runtime','bin',onMac?'java':'java.exe');
+const javaPath = (fs.existsSync(runtime) || (onMac && app.isPackaged)) ? runtime : 'java';
 
 function launchBridge() {
   checkJavaVersionThenLaunch();
@@ -994,7 +1003,7 @@ function killBridge(callback) {
     if (done) return;
     logWrite('Bridge: graceful shutdown did not complete in time — forcing');
     try { proc.kill(); } catch(e) {}
-    if (pid) {
+    if (pid && process.platform === 'win32') {
       try { exec('taskkill /PID ' + pid + ' /F /T'); } catch(e) {}
     }
     finish();
@@ -1275,6 +1284,12 @@ let watchdogInterval   = null;
 let watchdog3LastState = null;
 
 function isAvidEditorRunning(callback) {
+  if (onMac) {
+    execFile('/bin/ps',['-axo','comm='],(err,out)=>{
+      callback(!err && out.split('\n').some(p=>/^(Eleven ?Rack ?Editor)$/i.test(path.basename(p.trim()))));
+    });
+    return;
+  }
   exec('tasklist /FI "IMAGENAME eq ElevenRackEditor.exe" /NH', function(err, stdout) {
     if (err) { callback(false); return; }
     callback(stdout.toLowerCase().includes('elevenrackeditor.exe'));
@@ -1446,7 +1461,7 @@ function createWindow() {
     minWidth: 900,
     minHeight:600,
     title:    'Twelve Edit',
-    icon:     path.join(__dirname, 'assets', 'icon.ico'),
+    icon:     path.join(__dirname, 'assets', onMac?'icon.png':'icon.ico'),
     backgroundColor: '#0e0e0e',
     autoHideMenuBar: true,
     show: false, // revealed only on 'app-ready' IPC — see SPLASH above
@@ -1528,7 +1543,8 @@ app.on('window-all-closed', function() {
   killAllAudioHelpers();
   killBridge(function() {
     logClose();
-    if (process.platform !== 'darwin') app.quit();
+    // Closing the last window ends this map and its MIDI session on every platform.
+    app.quit();
   });
 });
 
@@ -1543,5 +1559,5 @@ app.on('before-quit', function(event) {
   });
 });
 app.on('activate', function() {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  if (!isReallyQuitting && !live && BrowserWindow.getAllWindows().length === 0) createWindow();
 });

@@ -272,7 +272,17 @@ public class ElevenRackBridge {
             first = false;
             String name = infos[i].getName();
             String desc = infos[i].getDescription();
+            boolean canIn = false, canOut = false;
+            if (System.getProperty("os.name","").startsWith("Mac")) {
+                try {
+                    MidiDevice port = MidiSystem.getMidiDevice(infos[i]);
+                    canIn = port.getMaxTransmitters() != 0;
+                    canOut = port.getMaxReceivers() != 0;
+                } catch (MidiUnavailableException ignored) {}
+            }
             sb.append("{\"index\":").append(i)
+              .append(",\"canIn\":").append(canIn)
+              .append(",\"canOut\":").append(canOut)
               .append(",\"name\":\"").append(esc(name)).append("\"")
               .append(",\"desc\":\"").append(esc(desc)).append("\"")
               .append("}");
