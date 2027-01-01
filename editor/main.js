@@ -25,6 +25,9 @@ app.setName('Twelve Edit');
 fs.mkdirSync(path.join(app.getPath('appData'),'Twelve Edit'), {recursive:true});
 app.setPath('userData',path.join(app.getPath('appData'),'Twelve Edit'));
 const onMac = process.platform === 'darwin';
+// CI on a clean Mac. Use the packaged preload and main IPC, never open MIDI.
+const macCheck = onMac && process.argv.includes('--twelve-offline-check');
+if (macCheck) app.setPath('userData',fs.mkdtempSync(path.join(app.getPath('temp'),'twelve-test-')));
 if (process.platform === 'win32') app.setAppUserModelId('com.gummibri.twelveedit');
 
 // ════════════════════════════════════════════════════════════════════
@@ -1483,7 +1486,18 @@ function createWindow() {
   });
   if (startupTimeoutSec) logWrite('Startup timeout override /T' + startupTimeoutSec + ' active — connect gate + firmware check widened to ' + startupTimeoutSec + 's');
 
-  mainWindow.loadFile(path.join(__dirname,'src/firmware.html')).then(()=>mainWindow?.show());
+  mainWindow.loadFile(path.join(__dirname,'src/firmware.html')).then(async()=>{
+    mainWindow?.show();
+    if (!macCheck) return;
+    const rows=await mainWindow.webContents.executeJavaScript(`(async()=>{
+      if(!window.electronAPI.isMac || document.querySelector('#welcome').hidden) return -1;
+      await document.querySelector('#start-stock').onclick();
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+      return Array.from(document.querySelectorAll('#list button')).filter(b=>b.offsetWidth>0).length;
+    })()`);
+    console.log('Packaged stock amp rows',rows);
+    app.exit(rows===33 ? 0 : 1);
+  }).catch(error=>{console.error(error); if(macCheck)app.exit(1);});
   mainWindow.setMenu(null);
 
   // EXTERNAL LINKS -> SYSTEM DEFAULT BROWSER. Any target="_blank" link (About

@@ -2,7 +2,6 @@
 from pathlib import Path
 import subprocess
 import sys
-import time
 
 contents = Path(sys.argv[1]) / 'Contents'
 app = contents / 'Resources/app'
@@ -15,13 +14,10 @@ bridge.check_returncode()
 for message in ['Listening on', 'Graceful shutdown requested']:
     if message not in bridge.stdout:
         raise RuntimeError('Missing bridge message ' + message)
-editor = subprocess.Popen([contents / 'MacOS/Twelve Edit'])
-try:
-    time.sleep(5)
-    if editor.poll() is not None:
-        raise RuntimeError('Editor exited during launch')
-    print('Packaged app stayed open for 5 seconds')
-finally:
-    if editor.poll() is None:
-        editor.terminate()
-        editor.wait(timeout=10)
+for flags in [[], ['/NOGPU']]:
+    test = subprocess.run([contents / 'MacOS/Twelve Edit', '--twelve-offline-check', *flags],
+                          timeout=35, text=True, stdout=subprocess.PIPE)
+    print(test.stdout)
+    test.check_returncode()
+    if 'Packaged stock amp rows 33' not in test.stdout:
+        raise RuntimeError('Stock amp list failed to render')

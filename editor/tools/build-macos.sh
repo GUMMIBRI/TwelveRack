@@ -20,6 +20,9 @@ shell="$base/electron/Electron.app/Contents/MacOS/Electron"
 lipo "$shell" -verify_arch "$cpu"
 node tools/test-twelve.js
 bash ../uploader/mac-check.sh --self-test
+status=0
+bash ../uploader/mac-check.sh || status=$?
+test "$status" = 4  # No rack on a hosted runner
 "$shell" tools/smoke-twelve.js
 app="$base/release/Twelve Edit.app"
 ditto "$base/electron/Electron.app" "$app"
@@ -64,8 +67,8 @@ plutil -replace CFBundleIconFile -string TwelveEdit.icns "$plist"
 # Ad-hoc only. This does not provide a Developer ID or notarization.
 codesign --force --deep --sign - --timestamp=none "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
-python3 tools/check-mac.py "$app"
 ditto -c -k --norsrc "$base/release" "$zip"
 ditto -x -k "$zip" "$base/unzipped"
 codesign --verify --deep --strict "$base/unzipped/Twelve Edit.app"
+python3 tools/check-mac.py "$base/unzipped/Twelve Edit.app"
 shasum -a 256 "$zip"

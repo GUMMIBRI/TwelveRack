@@ -13,7 +13,7 @@ The upstream project acknowledges Claude Code. GUMMIBRI used OpenAI Codex for en
 
 ## Software and research tools
 
-The Windows editor uses Electron, Chromium, Node.js, OpenJDK and Eclipse Temurin. See the Electron and Chromium notices beside the executable, the runtime's legal directory and the included readme for Java source links. The source tree also credits Almog Hamdani and audify contributors, Gary P. Scavone and RtAudio contributors, and Steinberg for ASIO in LICENSING.md. The portable MIDI editor excludes the upstream audio helper.
+Both Windows and Mac editions use Electron, Chromium, Node.js, OpenJDK and Eclipse Temurin. See the Electron and Chromium notices in the download, the runtime's legal directory and the included readme or MACOS.md for Java source links. The source tree also credits Almog Hamdani and audify contributors, Gary P. Scavone and RtAudio contributors, and Steinberg for ASIO in LICENSING.md. The portable MIDI editor excludes the upstream audio helper.
 
 Twelve Rack's offline firmware work uses Texas Instruments C6000 tools, Python, NumPy, Capstone, pyelftools and Unicorn. The [engineering notes](https://github.com/GUMMIBRI/TwelveRack/blob/main/llms.txt) document the research and references.
 
