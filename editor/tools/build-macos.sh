@@ -17,7 +17,7 @@ curl -fsSL --retry 3 "https://github.com/electron/electron/releases/download/v$v
 echo "$digest  $base/e.zip" | shasum -a 256 -c -
 ditto -x -k "$base/e.zip" "$base/electron"
 shell="$base/electron/Electron.app/Contents/MacOS/Electron"
-lipo -verify_arch "$cpu" "$shell"
+lipo "$shell" -verify_arch "$cpu"
 node tools/test-twelve.js
 bash ../uploader/mac-check.sh --self-test
 "$shell" tools/smoke-twelve.js
@@ -39,7 +39,7 @@ javac -encoding UTF-8 -d "$base/classes" ElevenRackBridge.java
 jar --create --file "$dest/TwelveRackBridge.jar" --main-class ElevenRackBridge -C "$base/classes" .
 rt="$dest/assets-local/runtime"
 jlink --add-modules java.desktop,jdk.httpserver --no-man-pages --no-header-files --strip-debug --output "$rt"
-lipo -verify_arch "$cpu" "$rt/bin/java"
+lipo "$rt/bin/java" -verify_arch "$cpu"
 "$rt/bin/java" -version
 test -f "$rt/lib/libjsound.dylib"
 cp "$JAVA_HOME/release" "$base/release/Java-build.txt"
