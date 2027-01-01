@@ -6,9 +6,11 @@ Thanks to the **Eleven Rack Users** Facebook group for sharing rigs and advice. 
 
 [Download the portable Windows x64 preview](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.2) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
 
+[Mac Experimental 1 · Intel and Apple Silicon](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-mac.1) · [Mac setup and tester checklist](MACOS.md). Java is included. The app is ad hoc signed, without Apple notarization. Hardware MIDI needs testing.
+
 [Twelve Rack research](https://github.com/GUMMIBRI/TwelveRack) · [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)
 
-Windows preview for Eleven Rack 2.0.1. Forked from [Eleven Edit by Charles Wardick](https://github.com/CharlesWardick/Eleven-Edit), with credit to Guillaume Schmid for the earlier protocol work. See LICENSE and NOTICE.
+Editor preview for Eleven Rack 2.0.1. Forked from [Eleven Edit by Charles Wardick](https://github.com/CharlesWardick/Eleven-Edit), with credit to Guillaume Schmid for the earlier protocol work. See LICENSE and NOTICE.
 
 1. Choose **Stock Eleven Rack** for all 33 stock amps without a file. For T6, T7 or T8 choose **Custom firmware** and open the exact DFU installed on the rack. Opening a file never flashes the rack. Your choice reopens offline. A missing or changed file returns you to the chooser. Use **Stock Eleven Rack** or **Open DFU…** to change maps before connecting.
 2. Search by slot or name. Each entry shows the controls associated with the amp. The exact T7 image also shows matching factory rig numbers for listening tests.

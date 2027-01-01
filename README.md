@@ -9,6 +9,7 @@ Special thanks to the **Eleven Rack Users** Facebook group for sharing rigs, tro
 | Download | What to do |
 |---|---|
 | [Twelve Edit Preview 2 · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.2) | Extract the whole ZIP, launch Twelve Edit.exe and choose **Stock Eleven Rack** or **Custom firmware**. Stock needs no file. Browse offline or connect for MIDI editing. |
+| [Twelve Edit · Mac Experimental 1](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-mac.1) | Choose **Apple Silicon** or **Intel**. [Start offline](editor/MACOS.md) and check the amp list. Hardware MIDI is unverified. The optional Terminal check is read-only. |
 | [T8 firmware](https://github.com/GUMMIBRI/TwelveRack/releases/tag/firmware) | [Preset compatibility](results/t8.md) · [40 amp positions](results/t8-slots.csv) |
 | [Twelve Rack Flasher · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/flasher-v1.0.0) | Read the [USB setup and recovery instructions](uploader/README.md) before writing. |
 
