@@ -1,4 +1,4 @@
-Twelve Edit | Windows x64 | Preview 8
+Twelve Edit | Windows x64 | Preview 9
 Based on Eleven Edit by Charles Wardick, with thanks to Guillaume Schmid.
 Thanks to Koen de Boeve for independent Eleven Rack community research.
 See CREDITS.md for project roles, source links and third-party acknowledgments.
@@ -6,6 +6,8 @@ See CREDITS.md for project roles, source links and third-party acknowledgments.
 Extract the whole ZIP into a writable folder before starting Twelve Edit.exe.
 The included Java runtime works within this folder. No install is needed.
 T14 Shoreline and T13.1 NAND
+For offline use, open the public T14.dfu or T13.1.dfu from Tools > Firmware Browser. Select Use in editor. Save a copy exports patches for another copy of the same release. IR references recall slot numbers. The WAVs stay on your rack.
+For uploads, Windows Flasher 1.2.1 > My firmware shows your private file after installation.
 Use Tools > Firmware Browser > Open DFU and select the exact private file installed on this rack. Choose Use in editor, then Rack IRs. Choose both Eleven Rack Rig MIDI ports and click Read rack. Allow storage to finish starting up first.
 Select Cab / IR > IR, open the IR name picker and jump to User 1–8. Green arrows upload mono cabinet WAVs after confirmation. An upload changes every rig using that position. Back up rigs and IRs, mute outputs and wait for verification. Keep your original DFU. The editor never installs firmware.
 Patch editing and drive previews remain local on this map. On Shoreline use Eleven SR knob 6 for C-Verb. The new sounds are local drafts in Twelve Edit. On the rack choose White Boost and turn knob 6. Ring VI intentionally modulates the signal.

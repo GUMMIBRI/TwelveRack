@@ -2,9 +2,9 @@
 
 Firmware, a USB flasher and a MIDI editor for the **Avid Eleven Rack**.
 
-**[Download T14 Shoreline, Flasher 1.2 and Twelve Edit 8](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t14-shoreline)**
+**[Download T14 Shoreline firmware](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t14-shoreline)** · **[Twelve Edit 9, Flasher 1.2.1 and Mac Experimental 4](https://github.com/GUMMIBRI/TwelveRack/releases/tag/shoreline-tools-9)**
 
-64 amps · 56 built-in IRs + 8 user slots · 19 drive voices · 36 reverb sounds. Use **Prepare firmware** in Windows Flasher 1.2 before writing T14.dfu. [Install guide and knob 6 map](results/t14.md) · [Experimental Mac editors](editor/MACOS.md)
+64 amps · 56 built-in IRs + 8 user slots · 19 drive voices · 36 reverb sounds. Use **Prepare firmware** in Windows Flasher 1.2.1 before writing T14.dfu. [Install guide and knob 6 map](results/t14.md) · [Experimental Mac editors](editor/MACOS.md)
 
 [Custom amp guide](results/custom-amps.md) · Find all 31 extra amps by slot, compare T13 and T13.1 names and see what went into each voice.
 

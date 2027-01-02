@@ -4,15 +4,21 @@
 
 Thanks to the **Eleven Rack Users** Facebook group for sharing rigs and advice. [Original editors, Avid drivers, archived manual and stock recovery resources](https://github.com/GUMMIBRI/TwelveRack#original-editors-drivers-and-stock-firmware)
 
-[Download the portable Windows x64 preview](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t14-shoreline) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
+[Download the portable Windows x64 preview](https://github.com/GUMMIBRI/TwelveRack/releases/tag/shoreline-tools-9) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
 
-[Mac Experimental 3 · Intel and Apple Silicon](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t14-shoreline) · [Mac setup and tester checklist](MACOS.md). Java is included. The app is ad hoc signed, without Apple notarization. Hardware MIDI needs testing.
+[Mac Experimental 4 · Intel and Apple Silicon](https://github.com/GUMMIBRI/TwelveRack/releases/tag/shoreline-tools-9) · [Mac setup and tester checklist](MACOS.md). Java is included. The app is ad hoc signed, without Apple notarization. Hardware MIDI needs testing.
 
 [Twelve Rack research](https://github.com/GUMMIBRI/TwelveRack) · [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)
 
 Editor preview for Eleven Rack 2.0.1. Forked from [Eleven Edit by Charles Wardick](https://github.com/CharlesWardick/Eleven-Edit), with credit to Guillaume Schmid for the earlier protocol work. See LICENSE and NOTICE.
 
-### Windows Preview 6
+### Twelve Edit 9 and Mac Experimental 4
+
+Choose **Tools → Firmware Browser → Open DFU**, select the [public T14.dfu](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t14-shoreline) or T13.1.dfu and choose **Use in editor**. You can edit all 64 amp positions offline. In T14, DIST includes 14 extra voices and REVERB includes 10 C-Verbs with Character. Map changes keep local banks separate. **Save a copy** exports a patch you can reopen with another prepared copy of the same release. User IR references point to slots and do not contain the WAV.
+
+For transfers, use **My firmware** in Windows Flasher 1.2.1 to locate the private file installed on your rack. Open that file in the editor to enable **Rack IRs**. Patches and custom effects stay local. The editor uploads cabinet responses only.
+
+### T13.1 and earlier versions
 
 For T13.1 NAND use **Tools → Firmware Browser → Open DFU** and select the private DFU you installed. Choose **Use in editor → Rack IRs…**, select both Eleven Rack Rig MIDI ports and click **Read rack**. The editor checks the rack ID before allowing an upload. Keep this DFU private and backed up.
 

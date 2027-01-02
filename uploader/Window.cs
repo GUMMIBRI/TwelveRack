@@ -9,7 +9,7 @@ using System.Text;
 using System.Reflection;
 [assembly: AssemblyTitle("Twelve Rack Flasher")]
 [assembly: AssemblyProduct("Twelve Rack")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
 namespace Eleven {
 internal sealed class Window : Form {
     [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
@@ -23,6 +23,10 @@ internal sealed class Window : Form {
     Label device,driver,file,details,stock,origin,msg,percent;
     Button browse,refresh,install,rescue,test,history,prepare;
     Personalize plan;
+    // Keep file discovery independent of the temporary permission to write.
+    static readonly string Copies=Path.Combine(Recovery.Folder,"My firmware");
+    string lastCopy;
+    bool ShowCopies { get { return plan!=null || (!release && Directory.Exists(Copies)); } }
     bool release;
     ProgressBar progress;
     Info info;
@@ -69,8 +73,8 @@ internal sealed class Window : Form {
             (!RecoveryOnly || img.Hash==Image.Stock);
     }
     void State(){
-        prepare.Enabled=!busy&&!offline&&!RecoveryOnly&&info!=null&&backup!=null&&release;
-        prepare.Text=plan==null?"Prepare firmware":"My firmware";
+        prepare.Enabled=!busy&&(ShowCopies||(!offline&&!RecoveryOnly&&info!=null&&backup!=null&&release));
+        prepare.Text=ShowCopies?"My firmware":"Prepare firmware";
         browse.Enabled=!busy;refresh.Enabled=!busy&&!offline;
         test.Enabled=!busy&&chosen!=null;history.Enabled=!busy;
         rescue.Enabled=!busy && (backup==null || CanWrite(backup));
@@ -158,13 +162,14 @@ internal sealed class Window : Form {
         State();
     }
     async void Prepare(){
-        if(busy || offline || RecoveryOnly || info==null || backup==null)return;
-        if(plan!=null){
-            try{System.Diagnostics.Process.Start("explorer.exe","/select,\""+plan.PathOnDisk+"\"");}
+        if(busy)return;
+        if(ShowCopies){
+            string copy=plan==null?lastCopy:plan.PathOnDisk;
+            try{System.Diagnostics.Process.Start("explorer.exe",File.Exists(copy)?"/select,\""+copy+"\"":"\""+Copies+"\"");}
             catch(Exception e){Status(e.Message,0,red);}
             return;
         }
-        if(!release||chosen==null)return;
+        if(offline||RecoveryOnly||info==null||backup==null||!release||chosen==null)return;
         var selected=chosen;
         int rev=info.Version;
         bool first=rev==0x2001;
@@ -173,7 +178,8 @@ internal sealed class Window : Form {
         busy=true;State();
         try{
             Status("Preparing a private copy. Your original file stays unchanged.",0,light);
-            var next=await Task.Run(()=>new Personalize(rev,first,RigInfo.Read,selected,Path.Combine(Recovery.Folder,"My firmware")));
+            var next=await Task.Run(()=>new Personalize(rev,first,RigInfo.Read,selected,Copies));
+            lastCopy=next.PathOnDisk;
             chosen=next.Firmware;plan=next;release=true;fileError=false;
             file.Text=Personalize.ReleaseName(chosen)+"   /   Ready";file.ForeColor=mint;
             details.Text="Personal copy   /   "+chosen.Hash.Substring(0,12);
@@ -247,7 +253,9 @@ internal sealed class Window : Form {
             }else{
                 device.Text="●  Eleven Rack connected";device.ForeColor=mint;
                 driver.Text="Normal mode   /   "+VersionLabel(info.Version);
-                chosen=null;release=false;file.Text="Open another firmware file";details.Text="";
+                chosen=null;release=false;
+                file.Text=pending==null?"Open another firmware file":Path.GetFileName(pending.PathOnDisk);
+                details.Text=pending==null?"":"My firmware   /   Open this private file in Twelve Edit";
             }
             busy=false;State();
         }
@@ -262,14 +270,14 @@ internal sealed class Window : Form {
     }
     Window(string path,bool localOnly){
         offline=localOnly;
-        Text="Twelve Rack Flasher 1.2   /   Eleven Rack";BackColor=bg;ForeColor=light;
+        Text="Twelve Rack Flasher 1.2.1   /   Eleven Rack";BackColor=bg;ForeColor=light;
         Icon=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
         if(Assembly.GetExecutingAssembly().GetManifestResourceInfo(Recovery.Resource)!=null)Text+="   /   Personal";
         AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);ClientSize=new Size(766,494);
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
         TextAt("TWELVE RACK",24,15,214,40,18,orange,bg,true);
         TextAt("Eleven Rack USB flasher",233,18,325,36,12,light,bg,false);
-        TextAt(offline?"OFFLINE MODE":"RELEASE   /   1.2",580,18,163,36,9,muted,bg,true).TextAlign=ContentAlignment.MiddleRight;
+        TextAt(offline?"OFFLINE MODE":"RELEASE   /   1.2.1",580,18,163,36,9,muted,bg,true).TextAlign=ContentAlignment.MiddleRight;
         var usbRow=Row(70,"USB DEVICE",out device,out driver);
         usbRow.Controls.Add(refresh=Btn("Refresh USB",526,17,172,false,(s,e)=>Look()));
         var fileRow=Row(148,"FIRMWARE",out file,out details);

@@ -53,7 +53,7 @@ if(isPreview131||(singlePicker&&[5,6,14].includes(rackMap.drivePreview?.length))
 }
 te('te-map').textContent=(rackMap.builtIn?'Stock':rackMap.version==='T13'?(rackMap.ir?.cabKnob?'T13 Fourteen':'T13 Gain Only'):rackMap.version==='T12'&&rackMap.entries[59]?.label==='G10 X'?'T12 Club':rackMap.version)+' · '+rackMap.count+' amps'+(rackMap.ir?' · '+rackMap.ir.rows.length+' IRs':'')+' ▾';
 te('te-map').title=rackMap.filename;
-te('te-note').textContent=rackMap.warning||rackMap.filename;
+te('te-note').textContent=rackMap.warning||(rackMap.distribution?'Preview · Open your private DFU for Rack IRs':rackMap.filename);
 te('te-note').title=te('te-note').textContent;
 for(const id of ['te-firmware','te-map','te-ir'])te(id).onclick=()=>{
   toolsMenu.hidePopover();
@@ -108,7 +108,7 @@ function blankPatch(){
     cabOn:true,cab:10,mic:1,axis:true,breakup:0,rig:64};
 }
 function validatePatch(p){
-  if(!p||p.format!=='Twelve Edit patch 1'||p.map!==rackMap.digest)throw Error('Open a Twelve Edit patch for this firmware map.');
+  if(!p||p.format!=='Twelve Edit patch 1'||(p.map!==rackMap.digest&&(!rackMap.releaseDigest||p.map!==rackMap.releaseDigest)))throw Error('Open a Twelve Edit patch for this firmware map.');
   const byte=v=>Number.isInteger(v)&&v>=0&&v<=127;
   if(window.inlineIR&&p.irPair&&!inlineIR.valid(p.irPair))throw Error('Invalid dual IR settings.');
   const valid=p.order?.length===10&&Array.isArray(p.order)&&chainTemplate.every(i=>p.order.includes(i))&&
@@ -119,7 +119,7 @@ function validatePatch(p){
     [p.amps,p.fx].every(bank=>bank&&typeof bank==='object'&&!Array.isArray(bank)&&Object.values(bank).every(params=>
       params&&typeof params==='object'&&Object.values(params).every(byte)));
   if(!valid)throw Error('Invalid patch data. Your current patch is unchanged.');
-  return p;
+  return {...p,map:rackMap.digest};
 }
 function rememberAmp(){
   const fields=patch.amps[currentAmpKey]={};
@@ -272,7 +272,7 @@ function startLocalEditor(){
   te('local-export').onclick=()=>{
     if(!saveLocalPatch())return;
     const link=document.createElement('a');
-    link.href=URL.createObjectURL(new Blob([JSON.stringify(patch,null,2)],{type:'application/json'}));
+    link.href=URL.createObjectURL(new Blob([JSON.stringify({...patch,map:rackMap.releaseDigest||rackMap.digest},null,2)],{type:'application/json'}));
     link.download=(patch.name||'Rig').replace(/[^a-z0-9 _.-]/gi,'_')+'.twelve.json';
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
   };

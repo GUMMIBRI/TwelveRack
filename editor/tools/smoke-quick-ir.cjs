@@ -1,4 +1,4 @@
-// Exercise the packaged T13.1 offline picker in an isolated Electron profile.
+// Exercise the packaged T14 or T13.1 offline picker in an isolated Electron profile.
 const {app,BrowserWindow,session,dialog}=require('electron'),fs=require('fs'),os=require('os'),path=require('path');
 const assert=require('node:assert/strict'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'te-ir-'));
 const root=path.resolve(process.argv[2]),wfile=path.join(dir,'Example V30 ambient.wav');
@@ -40,6 +40,18 @@ app.whenReady().then(async()=>{
   await ready('!!window.inlineIR && !!patch');
   if(nand)assert.deepEqual(await run("Array.from(te('dist-model-select').options).filter(o=>Number(o.value)>=0x13100&&Number(o.value)<0x1310e).map(o=>o.text.split(' · ')[0])"),nand.drivePreview);
   const change=(id,v)=>run("(()=>{const s=te('"+id+"');s.value='"+v+"';s.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  if(nand?.ir.version==='T14 Shoreline'){
+    await run("te('copen-dist').click()");
+    for(let i=0;i<14;i++){
+      await change('dist-model-select',0x13100+i);
+      assert.equal(await run("patch.models[SLOT_DIST]"),0x13100+i);
+      await run('updateDistKnob(2,'+(20+i)+');saveLocalPatch()');
+    }
+    await change('dist-model-select',0x13100);
+    assert.equal(await run("+te('dist-w-02').dataset.value"),20);
+    await run("te('copen-dist').click()");
+    console.log('PASS 14 extended drives and per-voice recall');
+  }
   if(nand?.cverb){
     const shoreline=nand.ir.version==='T14 Shoreline';
     await run("te('copen-reverb').click()");
@@ -119,6 +131,13 @@ app.whenReady().then(async()=>{
     tool.close();await wait(200);
     win.reload();await wait(1000);
     assert.deepEqual(await run("[patch.irPair.left,te('ir-current').textContent]"),['ir:63','Local · Example V30 ambient']);
+  }
+  if(nand?.distribution){
+    assert.equal(await run("!!te('ir-connect')"),false);
+    assert.equal(await run("document.querySelectorAll('.ir-arrow:not([hidden])').length"),0);
+    assert.ok(await run("(async()=>!!(await window.electronAPI.rackIR('connect')).error)()"));
+    console.log('PASS public preview with no MIDI link, no uploads, IPC guard');
+    return app.exit(0);
   }
   // Mock only the Web MIDI endpoint and native dialogs. Exercise the real IPC.
   const dev=require('./test-rack-ir.cjs')();

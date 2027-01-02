@@ -1456,7 +1456,7 @@ ipcMain.on('twelve-ir-reply',(e,data)=>{
 ipcMain.handle('twelve-rack-ir',async(e,op,slot)=>{
   if(e.sender!==mainWindow?.webContents)return {error:'Wrong window.'};
   if(op==='disconnect'){clearRackIR();return {};}
-  const allowed=()=>!live&&!changingMode&&!toolWindow&&selectedMap?.ir?.single131&&
+  const allowed=()=>!live&&!changingMode&&!toolWindow&&!selectedMap?.distribution&&selectedMap?.ir?.single131&&
     e.sender===mainWindow?.webContents;
   if(!allowed()||pickingIR)return {error:'Finish the current edit before connecting to User IRs.'};
   pickingIR=true;
@@ -1675,7 +1675,10 @@ ipcMain.handle('twelve-tools',async(e,tool)=>{
 ipcMain.handle('twelve-stock', e=>e.sender===toolWindow?.webContents?browseMap(null):null);
 ipcMain.handle('twelve-open', async e=>{
   if(e.sender!==toolWindow?.webContents)return null;
+  const folder=process.platform==='win32'&&process.env.LOCALAPPDATA&&
+    path.join(process.env.LOCALAPPDATA,'Twelve Rack','Flasher','My firmware');
   const result=await dialog.showOpenDialog(toolWindow,{title:'Choose Eleven Rack firmware',
+    ...(folder&&fs.existsSync(folder)?{defaultPath:folder}:{}),
     properties:['openFile'],filters:[{name:'Eleven Rack firmware',extensions:['dfu']}]});
   if(result.canceled||e.sender!==toolWindow?.webContents)return null;
   return browseMap(result.filePaths[0]);

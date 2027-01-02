@@ -41,8 +41,9 @@ window.installUserPicker=function(select,rows,revision){
   let busy=false,active=-1;
   const nand=!!rackMap.ir.nand;
   if(nand)footer.textContent='Choose Rack IRs to read names and upload WAVs to User 1–8.';
+  if(rackMap.distribution)footer.textContent='Offline preview. Open your private DFU from My firmware for User IR uploads.';
   const localText=footer.textContent;
-  const rack=window.installIRLink(exportButton,()=>sync(bar.style.display!=='none'),note);
+  const rack=rackMap.distribution?{bank:null}:window.installIRLink(exportButton,()=>sync(bar.style.display!=='none'),note);
   const actions=[],labels=[],items=[];
   function name(i){
     if(i>=56&&rack.bank)return rack.bank.slots[i-56].name||'User '+(i-55);
@@ -83,6 +84,7 @@ window.installUserPicker=function(select,rows,revision){
       undo.setAttribute('aria-label',undo.title);
       undo.onclick=()=>edit(i,true);
       tooltip(upload,i);actions[i]=undo;
+      upload.hidden=!!rackMap.distribution;
       row.append(undo,upload);
     }
     list.append(row);
@@ -101,7 +103,7 @@ window.installUserPicker=function(select,rows,revision){
     }
     active=select.disabled?-1:select.selectedIndex;
     trigger.disabled=busy||active<0;
-    quick.hidden=active<56;quick.disabled=busy;
+    quick.hidden=!!rackMap.distribution||active<56;quick.disabled=busy;
     if(active>=56)tooltip(quick,active);
     trigger.textContent=active<0?'Choose IR on the left':(rack.bank&&active>=56?'Rack · ':rows[active].local?'Local · ':'')+name(active);
     trigger.title=active<0?trigger.textContent:(active>=56?'User '+(active-55)+' · ':'')+name(active);
@@ -120,7 +122,7 @@ window.installUserPicker=function(select,rows,revision){
     });
   }
   async function edit(i,reset){
-    if(busy||rack.working||i<56||i>=64)return;
+    if(rackMap.distribution||busy||rack.working||i<56||i>=64)return;
     if(nand&&!rack.bank){
       popup.hidePopover();
       document.getElementById('ir-connect').click();

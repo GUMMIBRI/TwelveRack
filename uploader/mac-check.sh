@@ -38,7 +38,9 @@ if (( $# == 1 )); then
   case "$hash" in
     6aedddeb98615c3312174559c19d384252c625408461ef1ab4d8ef53f7489473) echo 'File matches stock 2.0.1.' ;;
     383efad898db706416b5ca76a446740b3df181e0078e9837f981a38216ead747) echo 'File matches Twelve Rack T8.' ;;
-    *) echo 'Unrecognized file. This check knows only stock 2.0.1 and T8.' >&2; exit 2 ;;
+    12ef50a93d1c728307a47f908c750e590b291e73dac210b787123a77856d19b4) echo 'Public T13.1 verified. Use Windows Flasher 1.2 or later to prepare it.' ;;
+    b67bc82d73b2915304a370bce73bc632a5c13a791e96c8ebc24986b7f8eeac32) echo 'Public T14 Shoreline verified. Use Windows Flasher 1.2 or later to prepare it.' ;;
+    *) echo 'Unknown download. For a private DFU use Twelve Edit > Firmware Browser.' >&2; exit 2 ;;
   esac
 fi
 [[ $(uname -s) == Darwin ]] || { echo 'USB listing requires a Mac.' >&2; exit 3; }

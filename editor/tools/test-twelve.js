@@ -19,6 +19,22 @@ for(const filename of [null,...process.argv.slice(2)]){
     if(fw.digest===stockMap().digest) assert.deepEqual(fw.entries,stockMap().entries);
     const bytes=fs.readFileSync(filename);
     assert.throws(()=>parse(bytes.subarray(1)));
+    if(fw.distribution){
+      assert.equal(fw.rackId,null);
+      assert.equal(fw.digest,fw.releaseDigest);
+      const swapped=Buffer.from(bytes);
+      swapped[swapped.length-10]=0;
+      swapped.writeUInt32LE(require('../src/js/firmware').crc(swapped,0,swapped.length-4),swapped.length-4);
+      assert.throws(()=>parse(swapped),/identity/);
+    }
+    if(fw.version==='T14 Shoreline'){
+      assert.equal(fw.count,64);
+      assert.equal(fw.drivePreview.length,14);
+      assert.equal(fw.ir.rows.length,64);
+      assert.equal(fw.ir.rows[63].name,'User 8');
+      assert.equal(fw.entries[40].label,'Fourteen');
+      assert.equal(fw.entries[43].label,'Boosted 5153');
+    }
     bytes[10241]^=1;
     assert.throws(()=>parse(bytes),/checksum/);
   }

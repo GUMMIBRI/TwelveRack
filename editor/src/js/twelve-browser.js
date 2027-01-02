@@ -128,7 +128,7 @@
     if(fw.ir?.nand){
       wantIR=false;
       el('open').textContent='Open DFU…';
-      el('hint').textContent=fw.cverb?'Local C-Verb drafts · Choose REVERB in the editor. On the rack use Eleven SR, knob 6.':'Select Use in Editor, then Rack IRs to read or upload User 1–8.';
+      el('hint').textContent=fw.distribution?'Offline preview · Use in editor to draft patches. For User IR uploads, open the private DFU from My firmware in the Windows flasher.':fw.cverb?'Local C-Verb drafts · Choose REVERB in the editor. On the rack use Eleven SR, knob 6.':'Select Use in Editor, then Rack IRs to read or upload User 1–8.';
     }else if(wantIR && fw.ir){wantIR=false;el('open').textContent='Open DFU…';showIRLibrary(openMap);}
     else if(wantIR){
       el('open').textContent='Open IR firmware…';

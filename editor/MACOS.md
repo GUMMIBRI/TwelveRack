@@ -1,10 +1,10 @@
-# Twelve Edit for Mac · Experimental 3
+# Twelve Edit for Mac · Experimental 4
 
 Choose **Apple Silicon** for Apple M-series Macs or **Intel** for Intel Macs. Find the chip in About This Mac. Unzip the download and move Twelve Edit.app to Applications. The app includes its Java MIDI runtime. No separate Java install or DFU is required.
 
 These builds have an ad hoc signature only. They have no Apple Developer ID or notarization. Gatekeeper may block the app. If blocked, report the exact message. Leave system security settings enabled.
 
-This version reads T14 Shoreline and both T13.1 NAND layouts, including Six Bass Chain. Open your own installed DFU through Tools → Firmware Browser. Patch editing and drive previews are local. The user IR connection is experimental on macOS. The firmware builder and USB flasher are Windows-only.
+This version reads T14 Shoreline and both T13.1 NAND layouts, including Six Bass Chain. Open the public T14 or T13.1 download in Tools → Firmware Browser to edit offline. For User IR transfers, open your own prepared DFU instead. Patch editing and drive previews are local. The user IR connection is experimental on macOS. The firmware builder and USB flasher are Windows-only.
 
 ## Test offline first
 
@@ -23,7 +23,7 @@ bash ./mac-check.sh
 bash ./mac-check.sh "/path/to/your/file.dfu"
 ```
 
-The check recognizes exact stock 2.0.1 and T8 downloads and counts normal or update-mode USB entries. It cannot identify the installed firmware, prove recovery or flash the rack. It needs no administrator privileges. The Windows flasher remains separate.
+The check recognizes exact stock 2.0.1, T8, T13.1 and T14 downloads and counts normal or update-mode USB entries. It cannot identify the installed firmware, prove recovery or flash the rack. It needs no administrator privileges. The Windows flasher remains separate.
 
 ## Build and credits
 

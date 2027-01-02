@@ -1,20 +1,29 @@
 // Match builder/nand131/verify.py. Only the per-rack label, ID and CRCs may differ.
 const crypto=require('crypto');
 const marker='eeeeeeeeeeee4eeeaeeeeeeeeeeeeeee';
-function inspect(controller,processor,crc){
+// Distribution maps are read-only. Match both the outer download and the
+// normalized controller + DSP before exposing the shared patch format.
+const releases={
+  '5e8cd3bb213a719fa6f08d8777fb71eb6dfbd11ea2dc6fba49178ec08cc45df6':'b67bc82d73b2915304a370bce73bc632a5c13a791e96c8ebc24986b7f8eeac32',
+  '6520ba34a13a8c5c27c8ccbe72dd8e4287ab7fa0a874c68defa6c0182dce5320':'12ef50a93d1c728307a47f908c750e590b291e73dac210b787123a77856d19b4'
+};
+function inspect(controller,processor,crc,distribution){
   const arm=Buffer.from(controller),dsp=Buffer.from(processor);
   const rackId=dsp.toString('hex',5332808,5332824);
   function label(id){
     const uuid=id.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5');
     return Buffer.from(uuid.slice(0,19)+'\0'+uuid.slice(19)+'\0');
   }
-  if(!/^[a-f0-9]{12}4...([89ab]).{15}$/.test(rackId)||rackId===marker||
+  if(!/^[a-f0-9]{12}4...([89ab]).{15}$/.test(rackId)||(rackId===marker)!==!!distribution||
      !label(rackId).equals(arm.subarray(0x2f2f0,0x2f316)))throw Error('Invalid rack identity.');
   label(marker).copy(arm,0x2f2f0);
   Buffer.from(marker,'hex').copy(dsp,5332808);
   arm.writeUInt32LE(crc(arm,0,0x2f364),0x2f364);
   dsp.writeUInt32LE(crc(dsp,5326608,5332824,0),5332828);
   const digest=crypto.createHash('sha256').update(arm).update(dsp).digest('hex');
+  const releaseDigest=releases[digest];
+  if(distribution&&crypto.createHash('sha256').update(distribution).digest('hex')!==releaseDigest)
+    throw Error('This download does not match a supported public release.');
   // Local T14 listening builds share the Six pedal layout.
   const cverb={
     '5e8cd3bb213a719fa6f08d8777fb71eb6dfbd11ea2dc6fba49178ec08cc45df6':'T14 Shoreline',
@@ -43,6 +52,6 @@ function inspect(controller,processor,crc){
       drivePreview.push(arm.toString('ascii',pos,end));
     }
   }
-  return {rackId,drivePreview,...(cverb?{cverb:true}:{}),ir:{rows,single131:true,nand:true,version:cverb||(six?'T13.1 NAND Six':'T13.1 NAND'),named:true,cabKnob:true}};
+  return {rackId:distribution?null:rackId,distribution:!!distribution,releaseDigest,drivePreview,...(cverb?{cverb:true}:{}),ir:{rows,single131:true,nand:true,version:cverb||(six?'T13.1 NAND Six':'T13.1 NAND'),named:true,cabKnob:true}};
 }
 module.exports={inspect};
