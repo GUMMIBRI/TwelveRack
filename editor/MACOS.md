@@ -1,8 +1,10 @@
-# Twelve Edit for Mac · Experimental 1
+# Twelve Edit for Mac · Experimental 2
 
 Choose **Apple Silicon** for Apple M-series Macs or **Intel** for Intel Macs. Find the chip in About This Mac. Unzip the download and move Twelve Edit.app to Applications. The app includes its Java MIDI runtime. No separate Java install or DFU is required.
 
 These builds have an ad hoc signature only. They have no Apple Developer ID or notarization. Gatekeeper may block the app. If blocked, report the exact message. Leave system security settings enabled.
+
+This version reads both T13.1 NAND layouts, including Six Bass Chain. Open your own installed DFU through Tools → Firmware Browser. Patch editing and drive previews are local. The user IR connection is experimental on macOS. The firmware builder and USB flasher are Windows-only.
 
 ## Test offline first
 

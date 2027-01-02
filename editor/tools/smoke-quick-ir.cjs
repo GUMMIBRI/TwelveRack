@@ -38,6 +38,7 @@ app.whenReady().then(async()=>{
     await wait(800);
   }
   await ready('!!window.inlineIR && !!patch');
+  if(nand)assert.deepEqual(await run("Array.from(te('dist-model-select').options).filter(o=>Number(o.value)>=0x13100&&Number(o.value)<0x13106).map(o=>o.text.split(' · ')[0])"),nand.drivePreview);
   const change=(id,v)=>run("(()=>{const s=te('"+id+"');s.value='"+v+"';s.dispatchEvent(new Event('change',{bubbles:true}));})()");
   const controls=()=>run("[te('mic-type-select').hidden,te('mic-type-select').options.length,te('mic-type-select').value,te('axis-btn').disabled,te('ir-current').offsetWidth>0]");
   assert.deepEqual(await controls(),[false,8,'1',false,false]);

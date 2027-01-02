@@ -14,8 +14,9 @@ function inspect(controller,processor,crc){
   Buffer.from(marker,'hex').copy(dsp,5332808);
   arm.writeUInt32LE(crc(arm,0,0x2f364),0x2f364);
   dsp.writeUInt32LE(crc(dsp,5326608,5332824,0),5332828);
-  if(crypto.createHash('sha256').update(arm).update(dsp).digest('hex')!==
-     '7a194ba147f20c2da6876d031a7df0271751bec22d79b023af01be37f9efbacc')
+  const digest=crypto.createHash('sha256').update(arm).update(dsp).digest('hex');
+  const six=digest==='6520ba34a13a8c5c27c8ccbe72dd8e4287ab7fa0a874c68defa6c0182dce5320';
+  if(!six && digest!=='7a194ba147f20c2da6876d031a7df0271751bec22d79b023af01be37f9efbacc')
     throw Error('Unsupported NAND firmware. Choose your T13.1 NAND builder output.');
   const rows=Array.from({length:64},(_,i)=>({name:i>=56?'User '+(i-55):
     arm.toString('ascii',0x2c684+10*i,0x2c684+10*(i+1)).split('\0')[0].trim()}));
@@ -23,6 +24,7 @@ function inspect(controller,processor,crc){
     const at=arm.readUInt32LE(0x206c4+4*(67+i))-0x48000;
     return arm.toString('ascii',at,arm.indexOf(0,at));
   });
-  return {rackId,drivePreview,ir:{rows,single131:true,nand:true,version:'T13.1 NAND',named:true,cabKnob:true}};
+  if(six)drivePreview.push('Ring VI');
+  return {rackId,drivePreview,ir:{rows,single131:true,nand:true,version:six?'T13.1 NAND Six':'T13.1 NAND',named:true,cabKnob:true}};
 }
 module.exports={inspect};

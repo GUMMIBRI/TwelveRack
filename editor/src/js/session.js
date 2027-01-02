@@ -5,12 +5,13 @@ const toolsMenu=te('te-tools');
 const isPreview131=localEditor&&rackMap.preview===true;
 const singlePicker=localEditor&&rackMap.ir?.single131;
 if(singlePicker)te('te-connect').textContent='IR Librarian';
-if(isPreview131||(singlePicker&&rackMap.drivePreview?.length===5)){
+if(isPreview131||(singlePicker&&[5,6].includes(rackMap.drivePreview?.length))){
   // Private draft keys stay outside the rack's MIDI and saved-rig namespaces.
   (singlePicker?rackMap.drivePreview:rackMap.models).forEach((name,i)=>{
     const mid=0x13100+i;
-    const rows=[[{label:i===3?'Gain':'Drive',lo:2},{label:'Tone',lo:3},{label:'Level',lo:4}]];
-    if(i===2)rows.push([{label:'High gain',lo:5},{label:'High cut',lo:6}]);
+    const six=singlePicker&&rackMap.drivePreview.length===6;
+    const rows=six?[[{label:i===5?'Rate':'Drive',lo:2},{label:'Treble',lo:3},{label:'Bass',lo:5},{label:'Level',lo:4}]]:[[{label:i===3?'Gain':'Drive',lo:2},{label:'Tone',lo:3},{label:'Level',lo:4}]];
+    if(!six&&i===2)rows.push([{label:'High gain',lo:5},{label:'High cut',lo:6}]);
     const model={mid,name,rows,paramLos:rows.flat().map(x=>x.lo)};
     DIST_MODELS.push(model);DIST_MODEL_BY_MID[mid]=model;
     MODEL_NAMES[mid]=name;MODEL_OUT_STEREO[mid]=false;

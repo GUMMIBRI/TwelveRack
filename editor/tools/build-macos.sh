@@ -10,7 +10,7 @@ case "$arch:$(uname -m)" in
 esac
 base="$(mktemp -d)"
 mkdir -p dist "$base/classes" "$base/release"
-zip="$PWD/dist/Twelve-Edit-Mac-Experimental-1-$label.zip"
+zip="$PWD/dist/Twelve-Edit-Mac-Experimental-2-$label.zip"
 test ! -e "$zip"
 ver=45.8.3
 curl -fsSL --retry 3 "https://github.com/electron/electron/releases/download/v$ver/electron-v$ver-darwin-$arch.zip" -o "$base/e.zip"
@@ -37,7 +37,7 @@ cp CREDITS.md MACOS.md "$base/release/"
 cp "$base/electron/LICENSE" "$base/release/Electron-LICENSE.txt"
 cp "$base/electron/LICENSES.chromium.html" "$base/release/"
 cp ../uploader/mac-check.sh "$base/release/"
-node -e "const p=require('./package.json');p.version='1.1.0-mac.1';delete p.scripts;delete p.build;delete p.dependencies;delete p.devDependencies;require('fs').writeFileSync(process.argv[1],JSON.stringify(p))" "$dest/package.json"
+node -e "const p=require('./package.json');p.version='1.1.0-mac.2';delete p.scripts;delete p.build;delete p.dependencies;delete p.devDependencies;require('fs').writeFileSync(process.argv[1],JSON.stringify(p))" "$dest/package.json"
 javac -encoding UTF-8 -d "$base/classes" ElevenRackBridge.java
 jar --create --file "$dest/TwelveRackBridge.jar" --main-class ElevenRackBridge -C "$base/classes" .
 rt="$dest/assets-local/runtime"
@@ -52,7 +52,7 @@ for key in CFBundleName CFBundleDisplayName; do
 done
 plutil -replace CFBundleIdentifier -string com.gummibri.twelveedit "$plist"
 plutil -replace CFBundleShortVersionString -string 1.1.0 "$plist"
-plutil -replace CFBundleVersion -string 1.1.0.1 "$plist"
+plutil -replace CFBundleVersion -string 1.1.0.2 "$plist"
 plutil -replace CFBundleExecutable -string 'Twelve Edit' "$plist"
 mv "$app/Contents/MacOS/Electron" "$app/Contents/MacOS/Twelve Edit"
 plutil -lint "$plist"
