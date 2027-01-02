@@ -17,6 +17,7 @@ function stockMap(){
     count:stockLabels.length};
 }
 const versions={
+  '5078a7cde692be56dcceea70f080549d01ba7f42a0013d1578d69de1d6b27cbb':'T13.1 IR test',
   '3ee7e83ba212537b58a2081dd1d60aa140556049a981c1bae9326fec606c7031':'T9',
   '383efad898db706416b5ca76a446740b3df181e0078e9837f981a38216ead747':'T8',
   '8d2aa672c46db00882cab3f93b78dd5220352ea3fc7ff5c8e76286ec185a3068':'T6',
@@ -24,17 +25,29 @@ const versions={
 };
 function loadMap(file){
   const info=fs.statSync(file);
-  if(!info.isFile() || info.size!==5515026) throw Error('Choose a complete Eleven Rack 2.0.1 DFU.');
+  if(!info.isFile() || ![5515026,5649186].includes(info.size)) throw Error('Choose a complete Eleven Rack 2.0.1 or T13.1 NAND DFU.');
   const data=fs.readFileSync(file), fw=parse(data);
   const digest=crypto.createHash('sha256').update(data).digest('hex');
-  let ir;
+  if(fw.ir?.nand)return {...fw,filename:path.basename(file),digest,version:fw.ir.version};
+  let ir,drivePreview;
   if(fw.expanded && (fw.count===64 || fw.entries[0].label==='Fourteen') && !versions[digest]){
     try {
       const bank=require('./ir-bank').fromFile(file);
-      if(bank.digest===digest)ir=bank.state();
+      if(bank.digest===digest){
+        ir=bank.state();
+        if(ir.single131){
+          const {arm}=require('./ir-bank').inspect(data);
+          drivePreview=Array.from({length:5},(_,j)=>{
+            const at=arm.readUInt32LE(0x206c4+4*(67+j))-0x48000;
+            const end=arm.indexOf(0,at);
+            if(at<0||end<=at||end-at>24)throw Error('Invalid drive name');
+            return arm.toString('ascii',at,end);
+          });
+        }
+      }
     } catch {} // Different custom build. Keep the normal browser, disable IR editing.
   }
-  return {...fw,filename:path.basename(file),digest,ir,version:ir?.version||versions[digest]||(fw.expanded?'Custom':'2.0.1')};
+  return {...fw,filename:path.basename(file),digest,ir,...(drivePreview?{drivePreview}:{}),version:ir?.version||versions[digest]||(fw.expanded?'Custom':'2.0.1')};
 }
 function restoreMap(choice){
   if(!choice) return null;

@@ -17,11 +17,12 @@
   function parse(bytes) {
     const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
     const {u,h}=view(b), end=b.length-18;
-    check(b.length===5515026 && h(end)===0xb811 && h(end+2)===0x2001 &&
+    const nand=b.length===5649186;
+    check((nand||b.length===5515026) && h(end)===0xb811 && h(end+2)===(nand?0x2002:0x2001) &&
       h(end+4)===0xb011 && h(end+6)===0xdba && h(end+8)===256 &&
-      u(end+10)===0x12444655,'Expected an Eleven Rack 2.0.1 DFU.');
+      u(end+10)===0x12444655,'Expected an Eleven Rack 2.0.1 or T13.1 NAND DFU.');
     check(crc(b)===0,'The DFU checksum failed.');
-    const arm=new Uint8Array(189440),dsp=new Uint8Array(5282816);
+    const arm=new Uint8Array(nand?193536:189440),dsp=new Uint8Array(nand?5411840:5282816);
     const dest=[arm,dsp],next=[0,0];
     for(let p=0;p<end;p+=1032){
       const i=h(p+6),off=u(p);
@@ -33,7 +34,7 @@
       n>=0x2e030 && crc(arm,0,n)===0 && !arm.subarray(n).some(Boolean),'Invalid controller.');
     check(!d.u(0)&&d.u(4)===0x58535903,'Missing DSP header.');
     let p=8,ram;
-    for(let i=0;i<14;i++) {
+    for(let i=0;i<(nand?33:14);i++) {
       const size=d.u(p+8),q=p+12+size;
       check(d.u(p)===0x58535901 && size>0 && q+12<=dsp.length &&
         d.u(q)===0x58535902 && d.s(q+8)===-24-size && crc(dsp,p+4,q,0)===d.u(q+4),'Invalid DSP section.');
@@ -90,6 +91,10 @@
       check(mem.u(k+4)===i&&!keySet.has(e.id),'Invalid rig ID table.');
       keySet.add(e.id);
     });
+    if(nand){
+      check(typeof module!=='undefined' && module.exports && count===64,'Use Twelve Edit to verify this NAND build.');
+      return {count,entries,expanded:true,...require('./nand131').inspect(arm,dsp,crc)};
+    }
     return {count,entries,expanded:true};
   }
   if(typeof module!=='undefined'&&module.exports)module.exports={parse,crc};

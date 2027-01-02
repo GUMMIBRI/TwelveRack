@@ -4,6 +4,12 @@ See [Custom amp guide](results/custom-amps.md) for the 31 added voices and the T
 
 > T13.1 NAND is the experimental first-install release for racks coming from 2.0.1. Read [the install and drive guide](results/t131.md). Run builder/nand131/build.ps1 to compile the Windows builder and python builder/nand131/verify.py on its output. The change set is binary. The older intermediate laboratory scripts and hardware files referenced below are separate from this checkout. The T8 and earlier sections below describe older layouts and tests. Use the matching build's slot map before interpreting a rig.
 
+## Preview 6 and drive follow-up
+
+Use the installed per-unit T13.1 NAND DFU in the Windows editor. The reader verifies both regions, 33 DSP sections, per-unit ID consistency and the normalized builder digest. The Rack IRs session compares the attached ID before enabling uploads. Patch edits and drive previews are local. The old Mics lab template and PC-only export workflow below are historical. Tests include tools/test-rack-ir.cjs, tools/test-user-ir-lab.js and tools/smoke-quick-ir.cjs in editor. The last test uses an isolated Electron profile, a packaged app directory and the path to a locally generated DFU.
+
+One owner reported five audible sounds by ear starting at minimum, crackle at the second and fifth and ring-like modulation at the third. No audio capture establishes which settings caused them. The released selector allocates four intervals to Glorious. A separate private Six experiment gives each of six drives and stock White Boost a single interval. Ring VI is a deliberate approximation. Simulated 16-frame warm Glorious processing dropped from 11,079 to 3,659 ideal issue cycles on the lab fixture. The candidate passed all 128 selector values, 360 saved-record cases and 170 simulated CAB copies. These are offline checks. No Six image, C-Verb or new NAND format is part of Preview 6 or the public T13.1 release.
+
 ## Importing amp curves and porting Twelve Rack voices
 
 Start with [How to import a clipping curve and reproduce Fourteen](results/curve-import.md). It includes a runnable read-only Python example, a capture measurement recipe and a checklist for independent firmware builders. The example reconstructs Fourteen from an existing T8, T13 or T13.1 Drives image with NumPy 2.4.6. It requires no NAM file, TI compiler or device. The later images also provide a byte-for-byte reference. This verifies one native stage. Rebuilding an entire firmware requires the matching bank, controller, loader and DSP code.

@@ -232,7 +232,14 @@ function renderDistKnobs(mid) {
     rowDiv.style.cssText = 'display:flex;gap:18px;align-items:flex-start;';
 
     rowCells.forEach(function(cell) {
-      if (!cell) {
+      if (localEditor && model.mid===0x13102 && cell && cell.lo>=5) {
+        const ctl=document.createElement('button');
+        ctl.id='dist-tgl-'+cell.lo.toString(16).padStart(2,'0');
+        ctl.className='preview-dist-switch';
+        ctl.dataset.label=cell.label;
+        ctl.onclick=()=>updateDistKnob(cell.lo,Number(ctl.dataset.value)?0:127);
+        rowDiv.appendChild(ctl);
+      } else if (!cell) {
         // Spacer: invisible, same width as a ctrl-knob so columns align
         var sp = document.createElement('div');
         sp.style.cssText = 'width:80px;flex-shrink:0;';
@@ -255,12 +262,85 @@ function renderDistKnobs(mid) {
   });
 
   container.appendChild(wrapper);
+  const driveTest=localEditor && typeof rackMap!=='undefined' && ['T13.1 Drives','T13.1 Mics'].includes(rackMap.version);
+  if (driveTest && mid>=0x13100 && mid<=0x13104) {
+    const guide=document.createElement('aside');
+    guide.style.cssText='max-width:320px;line-height:1.5;color:var(--muted);padding:8px 0';
+    const heading=document.createElement('strong');
+    heading.style.color='var(--accent, #ffb754)';
+    heading.textContent='On the rack · DIST → White Boost';
+    const range=['15–28','29–42','43–99','100–113','114–127'][mid-0x13100];
+    const details=document.createElement('p');
+    details.textContent='Turn knob 6 to '+range+' out of 127. Use Treble for Tone. Moving Bass returns to White Boost.';
+    guide.append(heading,details);
+    if(mid===0x13102){
+      const switches=document.createElement('p');
+      switches.textContent='43–56 standard · 57–71 high gain · 72–85 high cut · 86–99 both';
+      guide.appendChild(switches);
+    }
+    const note=document.createElement('small');
+    note.textContent='Offline preview. Save on the rack to test recall.';
+    guide.appendChild(note);
+    container.appendChild(guide);
+  }
+  if (mid === 0x1A) {
+    const guide = document.createElement('aside');
+    guide.style.cssText = 'max-width:320px;line-height:1.5;color:var(--muted);padding:8px 0';
+    const status = document.createElement('strong');
+    status.id = 'white-boost-status';
+    status.setAttribute('role','status');
+    const details = document.createElement('p');
+    details.textContent = 'Gain drives the pedal. Volume sets its output. Before a high-gain amp, more output can add saturation with little change in loudness. Try less Bass for tighter lows.';
+    if(driveTest)details.textContent='On the rack, knob 6 selects the extra drives. Turn fully left to restore White Boost with Bass at noon. Moving Bass also exits a custom drive.';
+    guide.append(status,details);
+    if(!localEditor){
+      const readout=document.createElement('div');
+      readout.id='white-boost-readout';
+      readout.textContent='Waiting for rack Gain';
+      const read=document.createElement('button');
+      read.textContent='Read pedal';
+      read.style.marginTop='10px';
+      read.onclick=()=>{
+        const block=currentChain.find(b=>b.slotId===SLOT_DIST);
+        if(!bridgeMidiReady || navPaintDeferred || !distPanelOpen || block?.modelId!==0x1A){
+          readout.textContent='Wait for a connected White Boost rig.';
+          return;
+        }
+        readout.textContent='Waiting for rack Gain';
+        read.disabled=true;
+        requestDistParams();
+        setTimeout(()=>{
+          read.disabled=false;
+          if(readout.textContent==='Waiting for rack Gain')readout.textContent='No Gain reply. Check the connection.';
+        },1200);
+      };
+      guide.append(readout,read);
+    }
+    container.appendChild(guide);
+    paintWhiteBoostStatus();
+  }
+}
+
+function paintWhiteBoostStatus(){
+  const el=document.getElementById('white-boost-status');
+  if(!el)return;
+  const on=blockBypass[SLOT_DIST];
+  el.textContent=(localEditor?'Local draft · ':'')+
+    (on===undefined?'Waiting for DIST state':on?'White Boost on':'Bypassed · Click DIST in the chain to enable');
+  el.style.color=on?'#8ae2ce':'#ffbd6c';
 }
 
 // Update a single DIST knob from a CMD 0x11 broadcast or REQU response.
 // Looks up by paramLo directly — no index arithmetic needed.
 function updateDistKnob(paramLo, val) {
   const loHex = paramLo.toString(16).padStart(2,'0');
+  const sw=document.getElementById('dist-tgl-'+loHex);
+  if(localEditor&&sw){
+    sw.dataset.value=val>=64?'127':'0';
+    sw.textContent=sw.dataset.label+(val>=64?' · On':' · Off');
+    sw.setAttribute('aria-pressed',String(val>=64));
+    return;
+  }
   const distBlk = currentChain.find(function(b) { return b.slotId === SLOT_DIST; });
   const model = distBlk ? DIST_MODEL_BY_MID[distBlk.modelId] : null;
   const wrap  = document.getElementById('dist-w-' + loHex);

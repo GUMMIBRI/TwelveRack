@@ -1108,6 +1108,10 @@ function handleParamReadback(data) {
     if (distBlk && instId === distBlk.handle) {
       if (paramLo === 0x02 || paramLo === 0x03 || paramLo === 0x04 || paramLo === 0x05) {
         if (typeof updateDistKnob === 'function') updateDistKnob(paramLo, val);
+          if (distBlk.modelId === 0x1A && paramLo === 0x02) {
+            const meter = document.getElementById('white-boost-readout');
+            if (meter) meter.textContent = 'Last rack Gain · ' + valDisplay(val);
+          }
         appLog('CMD 0x11 DIST paramLo=0x' + paramLo.toString(16).padStart(2,'0') + ' val=' + val);
         return;
       }

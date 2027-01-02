@@ -23,7 +23,15 @@ const { exec, execFile, spawn } = require('child_process');
 // unlike the /NOGPU fix above, this one is UNVERIFIED, not confirmed.
 app.setName('Twelve Edit');
 fs.mkdirSync(path.join(app.getPath('appData'),'Twelve Edit'), {recursive:true});
-app.setPath('userData',path.join(app.getPath('appData'),'Twelve Edit'));
+const labData=path.join(__dirname,'T13.1.t12lab');
+const previewOnly=fs.existsSync(labData);
+const singleLab=path.join(__dirname,'Single IR.dfu');
+const singleOnly=fs.existsSync(singleLab);
+const driveLab=singleOnly&&fs.existsSync(path.join(__dirname,'Drive test.txt'));
+const profileDir=path.join(app.getPath('appData'),driveLab?'Twelve Edit Drives Lab':singleOnly?'Twelve Edit Single IR Lab':previewOnly?'Twelve Edit T13.1 Lab':'Twelve Edit');
+fs.mkdirSync(profileDir,{recursive:true});
+app.setPath('userData',profileDir);
+if(previewOnly||singleOnly)app.setPath('sessionData',profileDir);
 const onMac = process.platform === 'darwin';
 // CI on a clean Mac. Use the packaged preload and main IPC, never open MIDI.
 const macCheck = onMac && process.argv.includes('--twelve-offline-check');
@@ -878,6 +886,7 @@ const runtime = path.join(__dirname,'assets-local','runtime','bin',onMac?'java':
 const javaPath = (fs.existsSync(runtime) || (onMac && app.isPackaged)) ? runtime : 'java';
 
 function launchBridge() {
+  if(previewOnly||singleOnly)return;
   checkJavaVersionThenLaunch();
 }
 
@@ -1426,16 +1435,170 @@ ipcMain.on('app-ready', function() {
 const {loadMap,stockMap,restoreMap}=require('./src/js/twelve-load');
 let selectedMap=null, selectedSource=null, live=false;
 let irDraft=null;
-ipcMain.handle('twelve-ir',async(e,op,{i,j,name,files}={})=>{
-  if(e.sender!==toolWindow?.webContents || !toolMap?.ir)return {error:'Open a T10, T11, T12 or T13 IR file offline first.'};
+function localIRs(source){
+  return require('./src/js/quick-ir').workingBank(profileDir,source);
+}
+function showLocalIRs(){
+  if(!selectedMap?.ir?.single131||selectedMap.ir.nand)return;
+  try{selectedMap.ir=localIRs(selectedSource).state();}
+  catch(err){selectedMap.warning=err.message;}
+}
+let pickingIR=false;
+const RackIR=require('./src/js/rack-ir');
+let rackIR=null,rackDirectory=null;
+function clearRackIR(){
+  rackIR?.close();rackIR=null;rackDirectory=null;
+}
+ipcMain.on('twelve-ir-reply',(e,data)=>{
+  if(e.sender===mainWindow?.webContents&&rackIR&&Array.isArray(data)&&data.length<=1024)
+    rackIR.receive(data);
+});
+ipcMain.handle('twelve-rack-ir',async(e,op,slot)=>{
+  if(e.sender!==mainWindow?.webContents)return {error:'Wrong window.'};
+  if(op==='disconnect'){clearRackIR();return {};}
+  const allowed=()=>!live&&!changingMode&&!toolWindow&&selectedMap?.ir?.single131&&
+    e.sender===mainWindow?.webContents;
+  if(!allowed()||pickingIR)return {error:'Finish the current edit before connecting to User IRs.'};
+  pickingIR=true;
+  const emit=data=>e.sender.send('twelve-ir-frame',data);
+  try{
+    if(op==='connect'){
+      clearRackIR();
+      const link=rackIR=new RackIR(frame=>emit({frame:Array.from(frame)}));
+      const snapshot=await link.list();
+      if(selectedMap?.ir?.nand&&selectedMap.rackId!==snapshot.id)throw Error('Choose the T13.1 DFU built for the connected rack.');
+      if(link!==rackIR||!allowed())throw Error('Session changed.');
+      rackDirectory=snapshot;
+    }else if(op==='upload'){
+      const link=rackIR,snapshot=rackDirectory;
+      if(!snapshot||!link||!Number.isInteger(slot)||slot<1||slot>8)throw Error('Connect and select User 1–8.');
+      const pick=await dialog.showOpenDialog(mainWindow,{title:'Choose mono WAV for rack User '+slot,
+        properties:['openFile'],filters:[{name:'Mono IR',extensions:['wav']}]});
+      if(pick.canceled||!pick.filePaths.length)return {canceled:true};
+      const wav=pick.filePaths[0],stat=fs.statSync(wav);
+      if(!stat.isFile()||stat.size>16777216||path.extname(wav).toLowerCase()!=='.wav')throw Error('Choose a mono WAV up to 16 MB.');
+      const name=path.parse(wav).name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^ -~]/g,' ').trim().slice(0,31).trim()||'User '+slot;
+      const record=require('./src/js/user-ir-lab').fromWav(slot,name,fs.readFileSync(wav));
+      const current=snapshot.slots[slot-1];
+      const answer=await dialog.showMessageBox(mainWindow,{type:'warning',buttons:['Cancel','Write User '+slot],defaultId:0,cancelId:0,
+        message:'Write “'+name+'” to User '+slot+'?',
+        detail:'Rack …'+snapshot.id.slice(-8)+' · '+(current.filled?'Replacing “'+current.name+'”. A backup will be saved first.':'Empty slot.')+
+        '\nEvery rig using this slot will change. Mute the outputs and keep the rack connected until verification finishes.'});
+      if(answer.response!==1)return {canceled:true};
+      if(!allowed()||link!==rackIR)throw Error('Rack connection changed.');
+      const result=await link.store(snapshot,slot,record,old=>{
+        const dir=path.join(profileDir,'IR backups',snapshot.id);
+        fs.mkdirSync(dir,{recursive:true});
+        fs.writeFileSync(path.join(dir,'User-'+slot+'-'+Date.now()+'.erir'),old,{flag:'wx',flush:true});
+      },status=>emit({status}));
+      if(!allowed()||rackIR!==link)throw Error('Connection changed. Refresh the slot list.');
+      rackDirectory=result;
+    }else throw Error('Unknown IR request.');
+    return rackDirectory;
+  }catch(err){clearRackIR();return {error:err.message};}
+  finally{pickingIR=false;}
+});
+ipcMain.handle('twelve-export-user-irs',async(e,revision)=>{
+  const source=selectedSource;
+  const allowed=()=>e.sender===mainWindow?.webContents&&!live&&!changingMode&&!toolWindow&&
+    selectedMap?.ir?.single131&&!selectedMap.ir.nand&&source===selectedSource;
+  if(pickingIR||!allowed())return {error:'Open the offline T13.1 editor first.'};
+  pickingIR=true;
+  try{
+    const result=await dialog.showSaveDialog(mainWindow,{
+      title:'Export a copy for Twelve Rack Flasher · No device write',
+      defaultPath:selectedMap.version+' - User IRs.dfu',filters:[{name:'Firmware copy',extensions:['dfu']}]});
+    if(result.canceled||!result.filePath)return {canceled:true};
+    if(!allowed())throw Error('The firmware changed. Reopen the editor.');
+    const local=localIRs(source),state=local.state();
+    if(state.revision!==revision||!state.rows.some(row=>row.local))throw Error('Local slots changed. Reopen the editor.');
+    const info=require('./src/js/ir-bank').save(local.bank,result.filePath);
+    return {name:path.basename(result.filePath),hash:info.sha256.slice(0,8)};
+  }catch(err){return {error:err.message};}
+  finally{pickingIR=false;}
+});
+ipcMain.handle('twelve-user-slot',async(e,i,revision,reset)=>{
+  const source=selectedSource;
+  const available=()=>!live&&!changingMode&&!toolWindow&&e.sender===mainWindow?.webContents&&
+    selectedMap?.ir?.single131&&!selectedMap.ir.nand&&source===selectedSource;
+  if(!available()||pickingIR||!Number.isInteger(i)||i<56||i>=64)return {error:'Choose an available User IR in the offline editor.'};
+  pickingIR=true;
+  try{
+    let wav=null;
+    if(reset!==true){
+      const picked=await dialog.showOpenDialog(mainWindow,{title:'Import User '+(i-55)+' to PC · Rack requires a separate firmware flash',
+        properties:['openFile'],filters:[{name:'Mono cabinet IR',extensions:['wav']}]});
+      if(picked.canceled||!picked.filePaths.length)return {canceled:true};
+      wav=picked.filePaths[0];
+    }
+    if(!available())throw Error('The selected firmware changed.');
+    selectedMap.ir=localIRs(source).edit(i,wav,revision);
+    return selectedMap.ir;
+  }catch(err){return {error:err.message};}
+  finally{pickingIR=false;}
+});
+ipcMain.handle('preview-pair-wav',async(e,route)=>{
+  if(!previewOnly||!selectedMap?.stock15||e.sender!==mainWindow?.webContents)return null;
+  try{
+    const wav=require('./src/js/ir-bank').preview131(labData).bank.exportPair(route);
+    const result=await dialog.showSaveDialog(mainWindow,{title:'Export the 48 kHz response',defaultPath:'Twelve Edit - Response.wav',filters:[{name:'WAV',extensions:['wav']}]});
+    if(result.canceled)return null;
+    if(!/\.wav$/i.test(result.filePath))throw Error('Choose a .wav filename.');
+    fs.writeFileSync(result.filePath,wav,{flag:'wx'});
+    return {name:path.basename(result.filePath)};
+  }catch(err){return {error:err.code==='EEXIST'?'Choose a new WAV filename.':err.message};}
+});
+ipcMain.handle('twelve-ir',async(e,op,{i,j,name,files,blend,project}={})=>{
+  if(e.sender!==toolWindow?.webContents || !toolMap?.ir||toolMap.ir.nand)return {error:'Open a T10, T11, T12 or T13 IR file offline first.'};
   try {
     const api=require('./src/js/ir-bank');
     if(!irDraft || irDraft.digest!==toolMap.digest){
-      irDraft=api.fromFile(toolSource.file);
+      irDraft=toolMap.preview?api.preview131(labData).bank:
+        toolMap.ir.single131?localIRs(toolSource).bank:api.fromFile(toolSource.file);
       if(irDraft.digest!==toolMap.digest)throw Error('DFU changed on disk. Reopen it first.');
     }
     const bank=irDraft;
+    if(previewOnly&&op==='save')return {error:'Firmware export is disabled in the offline preview.'};
     switch(op){
+      case 'route-users':
+      case 'route-store':{
+        const shelf=require('./src/js/user-irs').library(app.getPath('userData'));
+        if(op==='route-users')return {users:shelf.read()};
+        const render=bank.renderRoute(project,name);
+        const ir=require('./src/js/nam-route').slot('ir',render.name,render.buffers[0]);
+        return {users:shelf.store(i,ir,project.previous)};
+      }
+      case 'route-place':
+        bank.placeRoute(i,project,name);
+        break;
+      case 'route-pick':
+      case 'route-open':{
+        const lib=require('./src/js/nam-route'),open=op==='route-open';
+        const picked=await dialog.showOpenDialog(toolWindow,{properties:['openFile'],
+          filters:[open?{name:'Two-slot project',extensions:['t12route']}:{name:'NAM Lite or mono cab IR',extensions:['nam','wav']}]});
+        if(picked.canceled)return {canceled:true};
+        const f=picked.filePaths[0],fs=require('fs'),ext=path.extname(f).toLowerCase();
+        if(fs.statSync(f).size>(open?32768:16777216))throw Error('File is too large.');
+        const bytes=fs.readFileSync(f);
+        if(open)return {project:lib.read(bytes)};
+        if(ext==='.nam')return {slot:lib.nam(bytes)};
+        if(ext!=='.wav')throw Error('Choose a NAM or mono WAV file.');
+        return {slot:lib.slot('ir',path.parse(f).name,require('./src/js/ir-audio').convert(bytes).buffers[0])};
+      }
+      case 'route-bank':{
+        const lib=require('./src/js/nam-route');
+        return {slot:lib.slot('ir',bank.state().rows[i].name,bank.wav(i).subarray(44))};
+      }
+      case 'route-save':{
+        const lib=require('./src/js/nam-route');
+        const data=lib.route(project.slots,project.cc,project.trim,project.invert);
+        const result=await dialog.showSaveDialog(toolWindow,{title:'Save offline two-slot project',
+          defaultPath:'My rig.t12route',filters:[{name:'Twelve Route',extensions:['t12route']}]});
+        if(result.canceled)return {canceled:true};
+        if(path.extname(result.filePath).toLowerCase()!=='.t12route')throw Error('Use a .t12route filename.');
+        require('fs').writeFileSync(result.filePath,JSON.stringify(data),{flag:'wx'});
+        return {name:path.basename(result.filePath)};
+      }
       case 'read':break;
       case 'add':{
         const picked=await dialog.showOpenDialog(toolWindow,{title:'Place WAVs starting at IR '+(i+1),
@@ -1445,6 +1608,7 @@ ipcMain.handle('twelve-ir',async(e,op,{i,j,name,files}={})=>{
       }
       case 'drop':bank.importBytes(i,files);break;
       case 'swap':bank.swap(i,j);break;
+      case 'blend':bank.blend(blend);break;
       case 'name':bank.rename(i,name);break;
       case 'undo':bank.back();break;
       case 'discard':irDraft=null;return toolMap.ir;
@@ -1468,7 +1632,7 @@ ipcMain.handle('twelve-ir',async(e,op,{i,j,name,files}={})=>{
       }
       default:throw Error('Unsupported IR operation');
     }
-    return bank.state();
+    return {...bank.state(),stock15:!!bank.exportPair};
   } catch(err){return {error:err.message};}
 });
 let toolWindow=null, toolMap=null, toolSource=null, changingMode=false;
@@ -1491,7 +1655,7 @@ ipcMain.on('twelve-map', e=>{
   e.returnValue=e.sender===toolWindow?.webContents?toolMap:selectedMap;
 });
 ipcMain.handle('twelve-tools',async(e,tool)=>{
-  if(e.sender!==mainWindow?.webContents||changingMode)return;
+  if(e.sender!==mainWindow?.webContents||changingMode||pickingIR)return;
   if(toolWindow){toolWindow.focus();return;}
   toolMap=selectedMap;
   toolSource=selectedSource;
@@ -1517,11 +1681,13 @@ ipcMain.handle('twelve-open', async e=>{
   return browseMap(result.filePaths[0]);
 });
 ipcMain.handle('twelve-apply-map',async e=>{
+  if(previewOnly){if(e.sender===toolWindow?.webContents)toolWindow.close();return;}
   if(live||changingMode||e.sender!==toolWindow?.webContents||!toolMap?.entries||irDraft?.state().dirty)return;
   const checked=restoreMap(toolSource);
   if(!checked?.entries)return {error:checked?.error||'Reopen the firmware file.'};
   selectedMap=checked;
   selectedSource=toolSource;
+  showLocalIRs();
   storeSet('ampSource',selectedSource);
   toolWindow.close();
   await editorPage();
@@ -1543,6 +1709,7 @@ ipcMain.handle('twelve-offline',async e=>{
   } finally {changingMode=false;}
 });
 ipcMain.handle('twelve-connect', e=>{
+  if(previewOnly||singleOnly||selectedMap?.ir?.offlineLab||selectedMap?.ir?.single131)return {error:'This preview only edits local drafts.'};
   if(!selectedMap?.entries||selectedMap.warning)return {error:'Select the firmware in Tools first.'};
   if(live||toolWindow||changingMode||e.sender!==mainWindow.webContents)return {error:'Please wait for the editor to finish switching.'};
   const check=restoreMap(selectedSource);
@@ -1586,6 +1753,8 @@ function createWindow() {
   });
   if (startupTimeoutSec) logWrite('Startup timeout override /T' + startupTimeoutSec + ' active — connect gate + firmware check widened to ' + startupTimeoutSec + 's');
 
+  mainWindow.webContents.on('did-start-navigation',(_e,_url,inPlace,isMain)=>{if(isMain&&!inPlace)clearRackIR();});
+  mainWindow.on('closed',clearRackIR);
   editorPage().then(async()=>{
     if(!macCheck){mainWindow?.show();return;}
     const rows=await mainWindow.webContents.executeJavaScript(`(async()=>{
@@ -1644,14 +1813,22 @@ app.commandLine.appendSwitch('enable-blink-features', 'MIDIGetSupportedExtension
 app.whenReady().then(function() {
   initLog();
   logWrite('Launch argv: [' + process.argv.join('] [') + ']  /AUDIOON=' + audioAutoStart);
-  const file=process.argv.slice(1).find(a=>/\.dfu$/i.test(a));
+  if(previewOnly){
+    selectedMap=require('./src/js/ir-bank').preview131(labData).map;
+    selectedSource={mode:'preview'};
+    createWindow();return;
+  }
+  let file=process.argv.slice(1).find(a=>/\.dfu$/i.test(a));
   selectedSource=storeGet('ampSource',null)||{mode:'stock'};
   try{
-    selectedMap=file?loadMap(file):restoreMap(selectedSource);
+    if(!file)selectedMap=restoreMap(selectedSource);
+    if(!file&&singleOnly&&!selectedMap?.ir?.single131)file=singleLab;
+    if(file)selectedMap=loadMap(file);
     if(file){
       selectedSource=sourceOf(file,selectedMap);
       storeSet('ampSource',selectedSource);
     }
+    showLocalIRs();
   }catch(err){selectedMap={error:err.message};}
   if(!selectedMap?.entries){
     selectedMap={...stockMap(),warning:selectedMap?.error||'Choose a firmware map.'};

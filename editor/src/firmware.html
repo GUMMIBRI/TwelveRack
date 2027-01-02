@@ -66,7 +66,57 @@ header button[aria-pressed=true]{color:var(--amber);border-color:#926d44}
 #ir-dialog #ir-save{background:var(--amber);color:#15171b}
 #ir-msg{color:#8ae2ce;overflow-wrap:anywhere}
 #ir-dialog .help{display:grid;gap:3px}
+#ir-dialog .bar{flex-wrap:wrap}
+#ir-blend{width:min(800px,95vw);background:#191e24;color:inherit;border:1px solid #505961;border-radius:14px;padding:22px;max-height:94vh;overflow:auto}
+#ir-router{display:grid;grid-template-columns:minmax(0,1fr) 160px minmax(0,1fr);gap:16px;align-items:center;background:#121519;padding:16px;border-radius:10px}
+#ir-router label{min-width:0}
+#ir-router output{text-align:center;font-variant-numeric:tabular-nums}
+#ir-route-options{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+#ir-route-options label{display:flex;align-items:center}
+#ir-route-options input[type=range]{width:115px}
+#ir-blend [hidden]{display:none!important}
+@media(max-width:630px){#ir-router{grid-template-columns:1fr}}
+#ir-blend::backdrop{background:#07090cce}
+#ir-blend form{display:grid;gap:14px}
+#ir-blend label{display:grid;gap:6px;color:var(--muted);font-size:14px}
+#ir-blend select,#ir-blend input:not([type=checkbox]){width:100%;margin:0;padding:9px;background:#101418;border:1px solid #424950;color:#fafafa;border-radius:7px;font:inherit}
+#ir-blend input[type=checkbox]{width:16px;min-width:0;margin:0;accent-color:var(--amber)}
+#ir-blend input[type=range]{padding:0;accent-color:var(--amber)}
+#ir-blend label.polarity{display:flex;align-items:center}
+#ir-blend output{display:block;color:var(--amber);font-weight:bold}
+#ir-blend footer{height:auto;justify-content:flex-end;padding:0;border:none}
+#ir-apply{background:var(--amber);color:#191b1e}
 @media(max-height:710px){#ir-dialog[open]{gap:7px;padding:12px}#ir-grid{grid-template-rows:repeat(8,minmax(28px,1fr));gap:3px}#ir-grid button{padding:3px 7px;font-size:13px}}
+#pair{width:min(830px,96vw);background:#171c22;border:1px solid #4c535a;color:inherit;border-radius:14px;padding:24px}
+#pair::backdrop{background:#06090dc9}
+#pair header,#pair footer{height:auto;border:0;padding:0;background:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#pair footer{justify-content:flex-end}
+#pair h1{margin:0 auto 0 0;font-size:23px}
+#pair-flow{display:grid;grid-template-columns:minmax(0,1fr) 182px minmax(0,1fr);gap:12px;margin:20px 0}
+#pair .dial{display:block;position:relative;margin:6px auto;width:78px;height:78px;border-radius:50%;background:conic-gradient(from 225deg,var(--amber) var(--arc),#39424b var(--arc) 270deg,transparent 270deg);cursor:ns-resize;touch-action:none}
+#pair .dial:before{content:"";position:absolute;inset:5px;border-radius:50%;background:linear-gradient(#464e55,#15191d);border:3px solid #14171b;box-shadow:inset 0 1px 2px #808b97}
+#pair .dial:after{content:"";position:absolute;width:3px;border-radius:3px;top:11px;left:calc(50% - 1.5px);height:17px;background:white;transform-origin:center 28px;transform:rotate(calc(var(--arc) - 135deg))}
+#pair .dial:focus-visible{outline:2px solid white}
+#pair #pair-mix{align-self:stretch;align-content:start;padding-top:29px}
+#pair-label{font-variant-numeric:tabular-nums;font-size:17px}
+#pair [hidden]{display:none!important}
+#pair-place{border-top:1px solid #414850;padding-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pair-place select,#pair-place input{width:100%;min-width:0;padding:8px;background:#10151a;color:white;border:1px solid #505960;border-radius:6px}
+#pair #pair-place small{grid-column:1/-1}
+#pair footer{margin-top:14px}
+#pair #pair-print{background:var(--amber);color:#17191e}
+#pair #pair-save{background:#262f39;color:white}
+#pair-flow fieldset{border:1px solid #414850;background:#10151a;border-radius:10px;min-width:0;display:grid;gap:10px;padding:15px}
+#pair-flow legend,#pair-flow output,#pair-db{color:var(--amber);font-weight:bold}
+#pair-flow select{width:100%;min-width:0;max-width:100%;padding:9px;border-radius:6px;background:#222930;color:white;border:1px solid #505960}
+#pair-mix{align-self:center;text-align:center;display:grid;gap:8px}
+#pair input[type=range]{accent-color:var(--amber);width:100%;min-width:0;padding:0}
+#pair-options:not([hidden]){display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#pair-options input[type=checkbox]{width:16px;accent-color:var(--amber)}
+#pair-options input[type=range]{width:120px}
+#pair-status{color:#83dfc7;overflow-wrap:anywhere;line-height:1.45;min-height:2.9em}
+#ir-pair,#pair-save{background:var(--amber);color:#171b20}
+@media(max-width:690px){#pair-flow{grid-template-columns:1fr}}
 </style></head><body>
 <header><b><span>TWELVE</span> EDIT</b><span id="status">Offline</span>
 <button id="stock" hidden>Stock Eleven Rack</button><button id="open" hidden>Open DFU…</button>
@@ -74,14 +124,51 @@ header button[aria-pressed=true]{color:var(--amber);border-color:#926d44}
 <dialog id="ir-dialog" aria-label="IR Librarian">
 <div class="bar"><h1>IR Librarian</h1><small id="ir-count"></small><input id="ir-search" type="search" placeholder="Find IR or slot" aria-label="Find IR or slot"><button id="ir-close">Done</button></div>
 <div id="ir-banks"></div>
-<div class="bar"><b id="ir-route"></b><small id="ir-source"></small></div>
+<div class="bar"><b id="ir-route"></b><small id="ir-source"></small><button style="margin-left:auto" id="ir-dual">Blend two IRs…</button><button id="ir-pair">NAM + IR…</button></div>
 <div id="ir-grid"></div>
 <div class="bar"><button id="ir-add">Load WAVs…</button><input id="ir-title" aria-label="IR name" maxlength="64"><button id="ir-rename">Rename</button><button id="ir-swap">Swap…</button><button id="ir-wav">Export WAV…</button><button id="ir-undo">Undo</button><button id="ir-save">Export DFU…</button></div>
 <div class="help"><small id="ir-msg" role="status"></small><small>Drop mono WAVs onto a slot to replace consecutive IRs. Drag between slots to swap. Export writes a new DFU and a matching .irs.json label file. Keep them together.</small>
 <small>Offline only · 1,024 taps per clock · 48 and 44.1 kHz · Changes take effect on the rack after a separate flash.</small></div>
 </dialog>
+<dialog id="pair" aria-labelledby="pair-heading">
+<header><h1 id="pair-heading">NAM + IR</h1><button id="pair-open">Open project…</button><button id="pair-close">Done</button></header>
+<p>Offline lab · 48 kHz · Drag a knob up or down, scroll over it or choose a sound below.</p>
+<div id="pair-flow">
+<fieldset><legend>1 · CAB</legend><div class="dial" id="pair-left" tabindex="0" role="slider" aria-label="Cab or IR"></div><select id="pair-0" aria-label="First slot"></select><button id="pair-file0">Load NAM or WAV…</button></fieldset>
+<div id="pair-mix"><div class="dial" id="pair-wheel" tabindex="0" role="slider" aria-label="Normal or parallel blend"></div><output id="pair-label" for="pair-wheel"></output><small id="pair-mode"></small><button type="button" id="pair-reset">Normal</button></div>
+<fieldset><legend>2 · MIC</legend><div class="dial" id="pair-right" tabindex="0" role="slider" aria-label="Mic or IR"></div><select id="pair-1" aria-label="Second slot"></select><button id="pair-file1">Load NAM or WAV…</button></fieldset>
+</div>
+<div id="pair-options" hidden><label><input type="checkbox" id="pair-invert"> Invert slot 2</label><label>Slot 2 trim <input type="range" min="-12" max="6" value="0" id="pair-trim"> <output id="pair-db"></output></label></div>
+<p id="pair-status" role="status"></p>
+<div id="pair-place">
+<small>Render one fixed IR for T13. NAM contributes EQ only. For distortion, keep the amp or a pedal on. Series is shortened to 1,024 taps.</small>
+<select id="pair-dest" aria-label="IR destination"></select><input id="pair-title" maxlength="64" aria-label="New IR name" placeholder="Name your IR">
+</div>
+<footer><button id="pair-swap">Swap slots</button><button id="pair-save" title="Save both sources for Twelve Edit. The rack cannot load project files.">Save project…</button><button id="pair-print">Place IR in draft</button></footer>
+</dialog>
+<dialog id="ir-blend" aria-labelledby="ir-dual-title">
+<form id="ir-mix-form">
+<h1 id="ir-dual-title">Route two IRs</h1>
+<small>Offline draft · Combine two recordings into one cab slot. Load your WAVs into the library first.</small>
+<div id="ir-router">
+<label>CAB · IR 1<select id="ir-a"></select></label>
+<label><output id="ir-ratio" for="ir-percent"></output><input aria-label="Series or parallel blend" id="ir-percent" type="range" min="0" max="127" value="66"></label>
+<label>MIC · IR 2<select id="ir-b"></select></label>
+</div>
+<small id="ir-route-info"></small>
+<div id="ir-route-options">
+<label><input id="ir-invert" type="checkbox">Invert IR 2 polarity</label>
+<label>IR 2 trim<input type="range" min="-12" max="6" value="0" id="ir-trim"><output for="ir-trim" id="ir-db"></output></label>
+</div>
+<label class="polarity" id="ir-shorten-row" hidden><input type="checkbox" id="ir-shorten">Fade and shorten the 2,047-tap series response to 1,024 taps to fit this slot.</label>
+<label>Replace in draft<select required id="ir-dest"></select></label>
+<label>Blend name<input required maxlength="64" id="ir-mixname"></label>
+<small id="ir-warning" role="status">Both source slots stay intact. Undo restores the previous destination.</small>
+<footer><button type="button" id="ir-cancel">Cancel</button><button id="ir-apply" type="submit">Add to draft</button></footer>
+</form>
+</dialog>
 <main id="welcome"><div>
-<h2>Eleven Rack · 2.0.1</h2>
+<h2>Eleven Rack · 2.0.1 or T13.1 NAND</h2>
 <h1>Which firmware is on your rack?</h1>
 <p>Choose an amp list to browse offline. You can connect when you're ready.</p>
 <div id="choices">
@@ -99,5 +186,5 @@ header button[aria-pressed=true]{color:var(--amber);border-color:#926d44}
 <footer>Check that the amp list matches your rack before connecting.<span id="hash"></span></footer>
 </main>
 <script src="js/state.js"></script><script src="js/protocol.js"></script>
-<script src="js/chain-graphics.js"></script><script src="js/twelve-map.js"></script><script src="js/ir-view.js"></script><script src="js/twelve-browser.js"></script>
+<script src="js/chain-graphics.js"></script><script src="js/twelve-map.js"></script><script src="js/route14.js"></script><script src="js/pair-view.js"></script><script src="js/ir-view.js"></script><script src="js/twelve-browser.js"></script>
 </body></html>

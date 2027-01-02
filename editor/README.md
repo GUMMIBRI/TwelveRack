@@ -4,7 +4,7 @@
 
 Thanks to the **Eleven Rack Users** Facebook group for sharing rigs and advice. [Original editors, Avid drivers, archived manual and stock recovery resources](https://github.com/GUMMIBRI/TwelveRack#original-editors-drivers-and-stock-firmware)
 
-[Download the portable Windows x64 preview](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.5) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
+[Download the portable Windows x64 preview](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.6) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
 
 [Mac Experimental 1 · Intel and Apple Silicon](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-mac.1) · [Mac setup and tester checklist](MACOS.md). Java is included. The app is ad hoc signed, without Apple notarization. Hardware MIDI needs testing.
 
@@ -12,7 +12,15 @@ Thanks to the **Eleven Rack Users** Facebook group for sharing rigs and advice. 
 
 Editor preview for Eleven Rack 2.0.1. Forked from [Eleven Edit by Charles Wardick](https://github.com/CharlesWardick/Eleven-Edit), with credit to Guillaume Schmid for the earlier protocol work. See LICENSE and NOTICE.
 
-### Windows Preview 5
+### Windows Preview 6
+
+For T13.1 NAND use **Tools → Firmware Browser → Open DFU** and select the private DFU you installed. Choose **Use in editor → Rack IRs…**, select both Eleven Rack Rig MIDI ports and click **Read rack**. The editor checks the rack ID before allowing an upload. Keep this DFU private and backed up.
+
+Open **Cab / IR → IR** and click the response name. Jump to **User 1–8**. The green arrow opens a mono cabinet WAV and asks for confirmation before writing. Mute outputs, keep USB and power stable and wait for verification. Replacing an IR affects every rig using that position. Back up rigs and IRs first. The editor tries to back up occupied positions locally. Occupied-slot replacement still needs hardware testing.
+
+On T13.1 NAND, **IRs connected · Patches local** means only the IR bank is connected. Patches and drive previews stay on your computer. The rack's White Boost extensions have reported audio artifacts. See the [hardware test notes](../results/t131.md). Choosing a stock cab brings back the original mics and axis control.
+
+### Stock and earlier firmware maps
 
 1. Open the editor offline. Use **Tools → Firmware Browser** for the stock list or open the exact DFU installed on the rack. Choose **Use in editor**. MIDI alone cannot distinguish different builds reporting 2.0.1.
 2. For [T13 Fourteen](../results/t13.md) place the companion .dfu.irs.json beside the DFU. Use **Tools → IR Librarian** to swap slots, import mono WAVs and save a new DFU. Flashing is separate.

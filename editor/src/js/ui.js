@@ -1388,6 +1388,7 @@ function ampCacheApplyValue(ampKey, lo, val) {
 // The rack exposes one per-rig bypass for cabinet and microphone together.
 // Keep both real indices available to the rig cache while the UI shows Off.
 function paintCabSelectors() {
+  if(window.inlineIR){window.syncInstalledIR();return;}
   const off=globalCabBypass===true || cabBypassActive===false;
   for(const id of ['cab-type-select','mic-type-select']){
     const sel=document.getElementById(id);
@@ -2596,6 +2597,7 @@ function refreshBlockBypassDisplays() {
     else el.classList.add(st ? 'slot-on' : 'slot-off');
   });
   // Quick Mix sliders dim/activate with their block's bypass state.
+  if (typeof paintWhiteBoostStatus === 'function') paintWhiteBoostStatus();
   if (typeof quickMixUpdateActive === 'function') quickMixUpdateActive();
 }
 

@@ -17,7 +17,7 @@
   let wantIR=params.get('tool')==='ir';
   if(embedded){
     el('connect').textContent=browsingLive?'Back to editor':'Use in editor';
-    document.querySelector('footer').firstChild.textContent=browsingLive?
+    document.getElementById('hash').parentElement.firstChild.textContent=browsingLive?
       'Browsing only. Switch to offline editing to change the active map.':
       'Use in editor sets the amp names and controls. No firmware is installed.';
   }
@@ -63,7 +63,7 @@
     const rigs=fw.version==='T7' && examples[row.slot];
     el('rigs').textContent=rigs?'Factory rigs\n'+rigs.map(line=>{const n=Number(line.slice(0,2))-1;return String.fromCharCode(97+(n>>2))+(n%4+1)+'  ·  '+line;}).join('\n'):'';
     if(fw.version==='T10' && row.slot===1)el('rigs').textContent='Factory c1 · Grind style\nFactory c2 · 33 style\nBoth use White Boost into Fourteen.';
-    if(['T11','T12','T13'].includes(fw.version)){
+    if(['T11','T12','T13','T13.1 lab'].includes(fw.version)){
       // T12 restores the original 33 positions and moves the first five T11 models.
       const first=fw.count===64?41:1;
       const notes={
@@ -79,7 +79,7 @@
         notes[44]='Factory c3 · Boosted. First stage 1.5 dB below Fourteen, second stage 0.8 dB above. The factory rig also adds a post-amp bass lift.';
         notes[60]='G10 X · Native practice amp experiment. Compare Cab Off with IR 051 on the original Club bank. This is an approximation.';
       }
-      if(fw.version==='T13'){
+      if(fw.version==='T13'||fw.version==='T13.1 lab'){
         notes[35]='Powerball X · earlier final stage restored.';
         notes[41]+='\nPRE controls gain. PRES controls presence.';
         if([34,38,44,45,49,51,56,62,64].includes(row.slot)){
@@ -87,6 +87,7 @@
           notes[row.slot]=[notes[row.slot],help].filter(Boolean).join('\n');
         }
       }
+      if(fw.version==='T13.1 lab'&&row.slot===44)notes[44]='Boosted 5153 · Based on Fourteen with extra gain. Offline test only.';
       if(notes[row.slot])el('rigs').textContent=notes[row.slot];
     }
     el('hint').textContent=wantIR?'Open an IR-compatible DFU to browse its cabinet responses.':browsingLive?'Browsing only. Work offline to change the active map.':'Use in editor changes the amp list. Choose your amp in the rig editor.';
@@ -107,7 +108,7 @@
     if(map?.error && fw?.entries){window.alert(map.error);return;}
     fw=map; selected=null;rows=[];artwork();
     const ready=!!fw?.entries;
-    el('ir-open').hidden=!fw?.ir;
+    el('ir-open').hidden=!fw?.ir||!!fw.ir.nand;
     el('ir-open').onclick=()=>showIRLibrary(openMap);
     el('welcome').hidden=ready;
     for(const id of ['browser','stock','open','art','connect']) el(id).hidden=!ready;
@@ -124,7 +125,11 @@
     el('file').textContent=fw.filename; el('count').textContent=fw.version+'   /   '+fw.count+' amps'+(fw.ir?'  ·  '+fw.ir.rows.length+' IRs':'');
     el('hash').textContent=fw.builtIn?'Built-in':fw.digest.slice(0,10);el('hash').title=fw.builtIn?'No DFU required':fw.digest;
     el('filter').disabled=el('connect').disabled=false;render();
-    if(wantIR && fw.ir){wantIR=false;el('open').textContent='Open DFU…';showIRLibrary(openMap);}
+    if(fw.ir?.nand){
+      wantIR=false;
+      el('open').textContent='Open DFU…';
+      el('hint').textContent='Select Use in Editor, then Rack IRs to read or upload User 1–8.';
+    }else if(wantIR && fw.ir){wantIR=false;el('open').textContent='Open DFU…';showIRLibrary(openMap);}
     else if(wantIR){
       el('open').textContent='Open IR firmware…';
       el('hint').textContent='Choose a T10, T11, T12 or T13 DFU to manage its IR slots. Stock and T8 have no user IR banks.';
@@ -143,5 +148,12 @@
     if(fw?.ir&&!window.confirm('Is '+fw.filename+' installed on the rack? The USB version cannot confirm the IR bank. Keep output low while testing.'))return;
     el('connect').disabled=true;api.connectEditor();
   };
-  openMap(api.getTwelveMap());scan(false);
+  const initial=api.getTwelveMap();
+  openMap(initial);
+  if(initial?.preview){
+    el('connect').textContent='Back to editor';
+    for(const id of ['stock','open','start-stock','start-file'])el(id).hidden=true;
+    el('connect').onclick=()=>api.closeTools();
+    el('hash').parentElement.firstChild.textContent='Offline preview · Changes stay on this computer. ';
+  }else scan(false);
 })();
