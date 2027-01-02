@@ -4,6 +4,8 @@ See [Custom amp guide](results/custom-amps.md) for the 31 added voices and the T
 
 ## T13.1 Six Bass Chain and Twelve Edit 7
 
+The [generic DFU](https://github.com/GUMMIBRI/TwelveRack/releases/download/t13.1-six/T13.1.dfu) SHA-256 is 12ef50a93d1c728307a47f908c750e590b291e73dac210b787123a77856d19b4. Flasher 1.1 prepares it locally. Use [the guide](uploader/Personalization.md). Generate the release with builder/nand131/generic.py using two independently prepared Six DFUs and a new output path. The files must normalize to identical bytes. Keep every personalized copy private. Offline tests covered both USB block sizes, simulated MIDI ID retention and builder equivalence. The new installer has no hardware qualification yet.
+
 [Release](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t13.1-six) · [Install, upgrade and drive selector table](results/t131.md). Supersedes the withdrawn initial NAND builder. The Windows builder uses the verified b190 ZIP and a normalized delta. Never distribute a private DFU. Pass the prior installed T13.1 NAND DFU as the third CLI argument for an upgrade. Omitting it generates a new ID for a first stock install only. Verify files with builder/nand131/verify.py. The normalized panel plus processor digest is 6520ba34a13a8c5c27c8ccbe72dd8e4287ab7fa0a874c68defa6c0182dce5320.
 
 The rack keeps all five DIST entries. White Boost knob 6 selects stock plus six extension voices. Bass stays on the chosen pedal. Ring VI is intentional. The corrected title lookup preserves ordinary chain entries including VOL. One pilot accepted all 5,474 blocks and returned to normal USB. Wider listening and hardware recall remain open.

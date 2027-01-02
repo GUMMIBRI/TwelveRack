@@ -2,6 +2,8 @@
 
 Standalone Windows x64 GUI for Eleven Rack DFU files. It uses the installed Avid USB driver and Windows .NET Framework 4.5 or later. The EXE requires no installer, Python or companion DLLs. It does not install drivers.
 
+**T13.1 generic firmware requires [Flasher 1.1](Personalization.md)**. Choose Prepare T13.1 before writing. The original 1.0 flasher rejects the generic download.
+
 ## Mac USB check
 
 The [Mac editor preview](../editor/MACOS.md) includes [mac-check.sh](mac-check.sh). From the extracted folder, run `bash ./mac-check.sh` in Terminal. Optionally append the path to a local DFU to check its SHA-256 against stock 2.0.1 or T8. It reads the Mac's USB registry, distinguishes normal and update modes, and reports missing or multiple racks. It never changes the device or installs a driver.

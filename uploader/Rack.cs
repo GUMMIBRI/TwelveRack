@@ -24,6 +24,7 @@ internal static class Check {
     }
 }
 internal sealed class Image {
+    public bool Generic {get {return Hash==Build.GenericHash;}}
     public const string Stock="6aedddeb98615c3312174559c19d384252c625408461ef1ab4d8ef53f7489473";
     public const string T1="f6ce134f9d5919a6924617e63736720c944212bf9e0c2f3297aa215faa240bed";
     public static string Recovery { get {return Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Stock recovery","Eleven Rack 2.0.1 - Stock.dfu");}}
@@ -41,13 +42,13 @@ internal sealed class Image {
         var x=Load(Recovery); Check.That(x.Hash==Stock,"The stock backup does not match the verified 2.0.1 image.");return x;
     }
     public Image(byte[] b,string name) {
+        using(var h=SHA256.Create())Hash=BitConverter.ToString(h.ComputeHash(b)).Replace("-","").ToLowerInvariant();
         Name=name; Data=b; int end=Payload=b.Length-18;
         Check.That(end>0 && end%1032==0 && end<16777216,"Expected a complete Eleven Rack DFU image.");
         Check.That(Check.H(b,end)==0xb811 && Check.H(b,end+4)==0xb011 && Check.H(b,end+6)==0xdba &&
-            Check.H(b,end+8)==256 && Check.W(b,end+10)==0x12444655,"Wrong target or suffix format.");
+            Check.H(b,end+8)==(Generic?272:256) && Check.W(b,end+10)==0x12444655,"Wrong target or suffix format.");
         Revision=Check.H(b,end+2);
         Check.That(Check.Crc(b,0,b.Length,0xffffffff)==0,"DFU file checksum failed.");
-        using(var h=SHA256.Create())Hash=BitConverter.ToString(h.ComputeHash(b)).Replace("-","").ToLowerInvariant();
         var regions=new[]{new MemoryStream(),new MemoryStream()};
         for(int p=0;p<end;p+=1032) {
             int k=Check.H(b,p+6);

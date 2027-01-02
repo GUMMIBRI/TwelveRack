@@ -61,6 +61,7 @@ internal sealed class Transfer {
         throw new IOException("No block acknowledgement.");
     }
     public void Run(Image image,Info expected,bool restore) {
+        Check.That(!image.Generic,"Prepare a rack-specific image before transfer.");
         Check.That(restore==(image.Hash==Image.Stock),"Wrong upload operation.");
         Check.That(restore || !expected.Boot,"In update mode use verified stock recovery only.");
         Started=false;clock.Restart();int number=0;

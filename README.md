@@ -12,7 +12,7 @@ Special thanks to the **Eleven Rack Users** Facebook group for sharing rigs, tro
 
 | Download | What to do |
 |---|---|
-| [T13.1 firmware builder and Twelve Edit 7](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t13.1-six) | Windows x64. Existing T13.1 NAND users must select their own prior DFU to retain their rack ID. |
+| [T13.1.dfu](https://github.com/GUMMIBRI/TwelveRack/releases/download/t13.1-six/T13.1.dfu) · [Flasher 1.1](https://github.com/GUMMIBRI/TwelveRack/releases/download/t13.1-six/Twelve-Rack-Flasher-1.1.exe) | Windows x64. Open the generic DFU, choose Prepare T13.1 and keep the private copy for Twelve Edit. [Instructions](uploader/Personalization.md) |
 | [Twelve Edit Preview 6 · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.6) | Extract the whole ZIP and open Twelve Edit.exe. Use **Tools → Firmware Browser** for custom firmware. |
 | [T13 Fourteen · Experimental](https://github.com/GUMMIBRI/TwelveRack/releases/tag/firmware-t13) | [64 amps, 64 IRs and test guide](results/t13.md). Download the DFU and matching IR names file together. |
 | [Twelve Edit · Mac Experimental 1](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-mac.1) | Choose **Apple Silicon** or **Intel**. [Start offline](editor/MACOS.md) and check the amp list. Hardware MIDI is unverified. The optional Terminal check is read-only. |

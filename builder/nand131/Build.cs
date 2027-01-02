@@ -66,7 +66,10 @@ class Build {
         Check(next[0]==Panel&&next[1]==Raw,"Wrong region sizes.");
     }
     static string PriorId(string path){
-        var image=Read(File.OpenRead(path),Size);
+        return Identity(Read(File.OpenRead(path),Size),false);
+    }
+    internal static string Identity(byte[] image,bool currentOnly){
+        Check(image.Length==Size,"Unexpected T13.1 size.");
         Check(Crc(image,0,Size,uint.MaxValue)==0,"Invalid prior DFU checksum.");
         var data=new byte[Raw];
         Frames(image,data,false);
@@ -89,17 +92,39 @@ class Build {
         Put(data,0x2f364,Crc(data,0,0x2f364,uint.MaxValue));
         Put(data,Panel+5332828,Crc(data,Panel+5326608,Panel+5332824,0));
         var hash=Hash(data);
-        Check(hash==Layout||hash=="7a194ba147f20c2da6876d031a7df0271751bec22d79b023af01be37f9efbacc","Choose the exact original T13.1 NAND or Six Bass Chain DFU for this rack.");
+        Check(hash==Layout||!currentOnly&&hash=="7a194ba147f20c2da6876d031a7df0271751bec22d79b023af01be37f9efbacc","Choose the exact original T13.1 NAND or Six Bass Chain DFU for this rack.");
         return uuid;
     }
     static byte[] Make(string source,string prior){
+        return MakeForId(source,prior==null?Guid.NewGuid().ToString("D"):PriorId(prior));
+    }
+    internal static byte[] MakeForId(string source,string id){
         var image=Source(source);
         var data=new byte[Raw];
         Frames(image,data,false);
         var patch=Read(new GZipStream(typeof(Build).Assembly.GetManifestResourceStream("delta"),CompressionMode.Decompress),Raw);
         for(int i=0;i<Raw;i++)data[i]^=patch[i];
         Check(Hash(data)==Layout,"Unexpected T13.1 layout.");
-        string id=prior==null?Guid.NewGuid().ToString("D"):PriorId(prior);
+        return Bind(image,data,id);
+    }
+    // Only the pinned release template can arrive without a rack identity.
+    internal const string GenericHash="12ef50a93d1c728307a47f908c750e590b291e73dac210b787123a77856d19b4";
+    internal static byte[] Rebind(byte[] source,string id){
+        bool generic=Hash(source)==GenericHash;
+        if(!generic)Identity(source,true);
+        var image=(byte[])source.Clone();
+        var data=new byte[Raw];
+        Frames(image,data,false);
+        if(generic){
+            Check(Hash(data)==Layout,"Wrong distribution layout.");
+            image[Size-10]=0; // Distribution 0x0110 to installed 0x0100.
+        }
+        return Bind(image,data,id);
+    }
+    static byte[] Bind(byte[] image,byte[] data,string id){
+        Guid guid;
+        Check(Guid.TryParseExact(id,"D",out guid)&&guid.ToString("D")==id&&id[14]=='4'&&
+              "89ab".Contains(id[19].ToString())&&id!="eeeeeeee-eeee-4eee-aeee-eeeeeeeeeeee","Invalid rack ID.");
         Encoding.ASCII.GetBytes(id.Insert(19,"\0")+"\0").CopyTo(data,0x2f2f0);
         string hex=id.Replace("-","");
         for(int i=0;i<16;i++)data[Panel+5332808+i]=Convert.ToByte(hex.Substring(i*2,2),16);

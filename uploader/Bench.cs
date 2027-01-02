@@ -59,6 +59,9 @@ internal sealed class Bench:ILink {
             Check.That(number==max || (fault=="final"&&final),"Wrote beyond fault.");
         }
     }
+    public static void Simulate(Image x){
+        Run(x.Generic?new Image(Build.Rebind(x.Data,Guid.NewGuid().ToString("D")),"Simulation"):x);
+    }
     public static void Run(Image x){
         foreach(int n in new[]{1024,1032}){
             new Bench(x,n,false,"").Test();
