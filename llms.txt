@@ -2,13 +2,21 @@
 
 See [Custom amp guide](results/custom-amps.md) for the 31 added voices and the T13 to T13.1 single-IR name map. The first 33 amp positions retain their factory order. Slot 44 changes voicing. Slot 41 stays Fourteen. The 5150 II X uses adapted HeadRush clipping stages. The VH4 reference informed a static compression curve. Neither runs a neural model. Treat firmware testing and release status separately from this guide.
 
-> T13.1 NAND is the experimental first-install release for racks coming from 2.0.1. Read [the install and drive guide](results/t131.md). Run builder/nand131/build.ps1 to compile the Windows builder and python builder/nand131/verify.py on its output. The change set is binary. The older intermediate laboratory scripts and hardware files referenced below are separate from this checkout. The T8 and earlier sections below describe older layouts and tests. Use the matching build's slot map before interpreting a rig.
+> T13.1 NAND downloads are paused after a hardware report of crackle and ring-like artifacts in the new drives. See [the current advisory](results/t131.md). Keep the original rack ID and private DFU. Do not regenerate an ID for an installed rack. The replacement requires a listening test before release.
 
 ## Preview 6 and drive follow-up
 
 Use the installed per-unit T13.1 NAND DFU in the Windows editor. The reader verifies both regions, 33 DSP sections, per-unit ID consistency and the normalized builder digest. The Rack IRs session compares the attached ID before enabling uploads. Patch edits and drive previews are local. The old Mics lab template and PC-only export workflow below are historical. Tests include tools/test-rack-ir.cjs, tools/test-user-ir-lab.js and tools/smoke-quick-ir.cjs in editor. The last test uses an isolated Electron profile, a packaged app directory and the path to a locally generated DFU.
 
-One owner reported five audible sounds by ear starting at minimum, crackle at the second and fifth and ring-like modulation at the third. No audio capture establishes which settings caused them. The released selector allocates four intervals to Glorious. A separate private Six experiment gives each of six drives and stock White Boost a single interval. Ring VI is a deliberate approximation. Simulated 16-frame warm Glorious processing dropped from 11,079 to 3,659 ideal issue cycles on the lab fixture. The candidate passed all 128 selector values, 360 saved-record cases and 170 simulated CAB copies. These are offline checks. No Six image, C-Verb or new NAND format is part of Preview 6 or the public T13.1 release.
+One owner reported five audible sounds by ear starting at minimum, crackle at the second and fifth and ring-like modulation at the third. No audio capture establishes which settings caused them. The released selector allocates four intervals to Glorious. A separate private Six experiment gives each of six drives and stock White Boost a single interval. Ring VI is a deliberate approximation. Simulated 16-frame warm Glorious processing dropped from 11,079 to 3,657 ideal issue cycles on the lab fixture. The candidate passed all 128 selector values, 360 saved-record cases and 170 simulated CAB copies. These are offline checks. No Six image, C-Verb or new NAND format is part of Preview 6 or the public T13.1 release.
+
+One pilot rack accepted all 5,474 blocks of Six and returned to normal USB. This confirms transfer and re-enumeration only. Listening, saved-rig recall and real-time DSP load still need hardware checks. The pilot retains the single IR path.
+
+## IR routing and C-Verb research
+
+A fixed parallel cabinet blend can use a weighted sum of aligned impulse responses in one 1,024-tap filter. A series pair of 1,024-tap responses can need 2,047 taps. Truncating it discards the end. The previous blend control hung on release while guitar audio continued. Test deferred updates separately from audio, keep the last working filter active during preparation and check the maximum coefficient and output levels.
+
+The offline hybrid C-Verb experiment used 1,536 taps of mono early reflections followed by a synthetic stereo tail. Wet-only tests at 12,000 and 11,025 Hz used 38,688 bytes of state. The simulated TI worker matched the host for 64 calls per rate and setting across Room, Cave and Cathedral. Peak cost was 3,413 ideal issue cycles per call. This excludes real memory stalls, sample rate conversion and the rack mixer. Free working memory and a post-cab return remain unverified. No user slots were repurposed.
 
 ## Importing amp curves and porting Twelve Rack voices
 

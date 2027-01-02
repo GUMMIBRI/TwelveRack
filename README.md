@@ -8,9 +8,10 @@ Firmware, a USB flasher and a MIDI editor for the **Avid Eleven Rack**.
 
 Special thanks to the **Eleven Rack Users** Facebook group for sharing rigs, troubleshooting tips and feedback that keep these racks useful.
 
+**T13.1 firmware downloads are paused** while we test fixes for the custom drives. If you already have it, keep your original private DFU and back up your rigs and User IRs. [Known issues and existing installations](results/t131.md)
+
 | Download | What to do |
 |---|---|
-| [T13.1 NAND · Experimental firmware builder](https://github.com/GUMMIBRI/TwelveRack/releases/tag/firmware-t131-nand) | [Read before installing](results/t131.md). First install from 2.0.1 only. 64 amps, 56 built-in IRs, eight writable slots and original cabinets and mics. For the extra drives select White Boost and turn knob 6. |
 | [Twelve Edit Preview 6 · Windows x64](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.6) | Extract the whole ZIP and open Twelve Edit.exe. Use **Tools → Firmware Browser** for custom firmware. |
 | [T13 Fourteen · Experimental](https://github.com/GUMMIBRI/TwelveRack/releases/tag/firmware-t13) | [64 amps, 64 IRs and test guide](results/t13.md). Download the DFU and matching IR names file together. |
 | [Twelve Edit · Mac Experimental 1](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-mac.1) | Choose **Apple Silicon** or **Intel**. [Start offline](editor/MACOS.md) and check the amp list. Hardware MIDI is unverified. The optional Terminal check is read-only. |
