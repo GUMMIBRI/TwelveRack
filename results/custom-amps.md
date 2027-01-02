@@ -1,6 +1,6 @@
 # Twelve Rack custom amp guide
 
-The 33 original amps keep their factory positions. Turn past **33 DC Bass** for the extra voices. The numbers below count from 1, as in Twelve Edit. Use the T13 column for the [published Fourteen build](t13.md) and the T13.1 column for the single-IR test build.
+The 33 original amps keep their factory positions. Turn past **33 DC Bass** for the extra voices. The numbers below count from 1, as in Twelve Edit. Use the T13 column for the [Fourteen build](t13.md) and the T13.1 column for [T13.1 NAND](t131.md).
 
 **Where to start**
 
