@@ -1,6 +1,16 @@
-# Eleven Rack custom firmware | Native 40 engineering handoff
+# Twelve Rack | Eleven Rack firmware and Twelve Edit engineering handoff
 
-> Eleven Rack Expansion Pack 2.0.1. T8 restores stock preset mapping offline. T7 ran on hardware and reported CPU usage on both DSPs. The bypass shortcut and NAM A2 Full timing work remain offline. Visibility and recall of positions 34 through 40 still need confirmation.
+See [Custom amp guide](results/custom-amps.md) for the 31 added voices and the T13 to T13.1 single-IR name map. The first 33 amp positions retain their factory order. Slot 44 changes voicing. Slot 41 stays Fourteen. The 5150 II X uses adapted HeadRush clipping stages. The VH4 reference informed a static compression curve. Neither runs a neural model. Treat firmware testing and release status separately from this guide.
+
+> T13 Fourteen is the published experimental baseline for Eleven Rack 2.0.1. T13.1 is an independent private listening test. The T8 and earlier sections below describe older layouts and tests. Use the matching build's slot map before interpreting a rig.
+
+## T13 Fourteen | published baseline
+
+- [Release and listening guide](results/t13.md) and [offline checks](results/t13-checks.json). The reference DFU has SHA-256 `bd22769b2feb15a0f8cf18d4fe63d96349a39d250eb90da86fe3d334d50d3d54`.
+- 64 amps, with the original factory IDs in 01–33. Fourteen occupies 41 and Boosted occupies 44. Keep Fourteen's curve and panel controls intact.
+- Four cabinet positions hold 64 IRs. Rigs using those cabinet positions can sound different. The rack selects a single response through CAB, MIC and AXIS. The panel displays numbers. Twelve Edit reads names from the matching `.dfu.irs.json` file. Keep that file beside the DFU.
+
+**Rack listening report.** The owner heard a distinct audio dropout when changing IRs. Duration, exact build and affected transitions are unconfirmed. The T13 selector sends changed CAB, MIC and AXIS values separately. To isolate the cause, hold the same signal and compare IR01 → IR02 (axis only), IR01 → IR03 (mic only), IR01 → IR17 (cab only) and IR16 → IR17 (all three). Measure the gap separately from changes in level or tone. The T13.1 blend simulation starts with both responses available and does not establish continuity during loading.
 
 ## T8 stock order | 2027-01-01
 

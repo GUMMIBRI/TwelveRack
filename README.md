@@ -2,6 +2,8 @@
 
 Firmware, a USB flasher and a MIDI editor for the **Avid Eleven Rack**.
 
+[Custom amp guide](results/custom-amps.md) · Find all 31 extra amps by slot, compare T13 and T13.1 names and see what went into each voice.
+
 [Credits and acknowledgments](editor/CREDITS.md) · Charles Wardick’s Eleven Edit · Guillaume Schmid’s ElevenHack · Koen de Boeve’s Eleven Rack community research
 
 Special thanks to the **Eleven Rack Users** Facebook group for sharing rigs, troubleshooting tips and feedback that keep these racks useful.
