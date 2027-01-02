@@ -10,6 +10,12 @@ internal sealed class Personalize {
     internal string Summary {
         get {return prior==null?"First install. A new rack ID was created.":"Upgrade. Existing rack ID retained.";}
     }
+    internal static string ReleaseName(Image img){
+        if(img.Generic)return img.Hash==Build.ShorelineHash?"T14":"T13.1";
+        bool shoreline;
+        Build.Identity(img.Data,true,out shoreline);
+        return shoreline?"T14":"T13.1";
+    }
     internal static bool IsRelease(Image img){
         if(img.Generic)return true;
         if(img.Revision!=0x2002 || img.Data.Length!=5649186)return false;
@@ -27,18 +33,20 @@ internal sealed class Personalize {
     }
     internal Personalize(int revision,bool firstConfirmed,Func<RigInfo> read,Image supplied,string folder){
         version=revision;
-        Check.That(supplied!=null && IsRelease(supplied),"Open the verified T13.1 release file.");
+        Check.That(supplied!=null && IsRelease(supplied),"Open the verified T14 or T13.1 release file.");
         if(version==0x2001){
             Check.That(firstConfirmed,"Confirm a first install from stock 2.0.1.");
             id=Guid.NewGuid().ToString("D");
         }else{
-            Check.That(version==0x2002,"T13.1 requires stock 2.0.1 or a supported b190 installation.");
+            Check.That(version==0x2002,"Preparation requires stock 2.0.1 or a supported b190 installation.");
             prior=read();id=prior.Id;
         }
         byte[] data=Build.Rebind(supplied.Data,id);
         Check.That(Build.Identity(data,true)==id,"ID check failed.");
-        var img=new Image(data,"T13.1");
-        string name="T13.1 - "+img.Hash.Substring(0,12)+".dfu";
+        string release=ReleaseName(supplied);
+        var img=new Image(data,release);
+        Check.That(ReleaseName(img)==release,"Firmware version changed during preparation.");
+        string name=release+" - "+img.Hash.Substring(0,12)+".dfu";
         Directory.CreateDirectory(folder);
         PathOnDisk=Path.Combine(folder,name);
         if(!File.Exists(PathOnDisk)){
@@ -56,15 +64,15 @@ internal sealed class Personalize {
     }
     void VerifyFile(){
         Check.That(Image.Load(PathOnDisk).Hash==Firmware.Hash && Build.Identity(Firmware.Data,true)==id,
-            "Personal firmware changed. Prepare T13.1 again.");
+            "Personal firmware changed. Prepare the file again.");
     }
     internal void Recheck(int revision,Func<RigInfo> read){
-        Check.That(version==revision,"Rack revision changed. Prepare T13.1 again.");
+        Check.That(version==revision,"Rack revision changed. Prepare the file again.");
         VerifyFile();
         if(prior!=null){
             RigInfo now=read();
             Check.That(id==now.Id && prior.Mask==now.Mask && prior.BuildNumber==now.BuildNumber,
-                "Rack or User IR directory changed. Prepare T13.1 again.");
+                "Rack or User IR directory changed. Prepare the file again.");
         }
     }
 }

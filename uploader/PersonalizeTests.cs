@@ -22,7 +22,7 @@ internal static class PersonalizeTests {
         string folder=Path.Combine(Path.GetTempPath(),"TwelveRack-"+Guid.NewGuid().ToString("N"));
         Func<RigInfo> fail=()=>{throw new Exception("Unexpected MIDI query.");};
         try{
-            Check.That(template.Generic,"Test requires generic T13.1.");
+            Check.That(template.Generic,"Test requires a distribution DFU.");
             Reject(()=>new Personalize(0x2001,false,fail,template,folder));
             Reject(()=>new Personalize(0x2003,false,fail,template,folder));
             Reject(()=>new Personalize(0x2002,false,()=>{throw new InvalidDataException();},template,folder));
@@ -32,7 +32,13 @@ internal static class PersonalizeTests {
             Check.That(x!=y,"ID reused.");
             Reject(()=>Build.Identity(template.Data,true));
             Reject(()=>new Transfer(()=>{throw new Exception("USB opened");},i=>{},(s,p)=>{}).Run(template,null,false));
-            Check.That(Convert.ToBase64String(Build.MakeForId(zip,x))==Convert.ToBase64String(a.Firmware.Data),"Builder mismatch.");
+            if(template.Hash==Build.ShorelineHash){
+                var installed=Image.Load(zip);
+                var id=Build.Identity(installed.Data,true);
+                var exact=new Image(Build.Rebind(template.Data,id),"round trip");
+                Check.That(exact.Hash==installed.Hash && Personalize.ReleaseName(exact)=="T14","T14 round trip mismatch.");
+                Check.That(Personalize.ReleaseName(a.Firmware)=="T14","Wrong private name.");
+            }else Check.That(Convert.ToBase64String(Build.MakeForId(zip,x))==Convert.ToBase64String(a.Firmware.Data),"Builder mismatch.");
             var badImage=(byte[])template.Data.Clone();badImage[200]^=1;
             Reject(()=>new Image(badImage,"corrupt"));
             var r=Reply(x);var info=new RigInfo(r);
@@ -55,7 +61,7 @@ internal static class PersonalizeTests {
             Console.WriteLine("PASS: first install, remap, upgrade, ID and directory checks, file integrity, simulated transfers. No hardware access.");
         }finally{
             if(Directory.Exists(folder)){
-                foreach(var f in Directory.GetFiles(folder,"T13.1 - *.dfu"))File.Delete(f);
+                foreach(var f in Directory.GetFiles(folder,Personalize.ReleaseName(template)+" - *.dfu"))File.Delete(f);
                 Directory.Delete(folder);
             }
         }

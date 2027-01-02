@@ -2,6 +2,12 @@
 
 See [Custom amp guide](results/custom-amps.md) for the 31 added voices and the T13 to T13.1 single-IR name map. The first 33 amp positions retain their factory order. Slot 44 changes voicing. Slot 41 stays Fourteen. The 5150 II X uses adapted HeadRush clipping stages. The VH4 reference informed a static compression curve. Neither runs a neural model. Treat firmware testing and release status separately from this guide.
 
+## T14 Shoreline
+
+[Release](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t14-shoreline) · [Hardware controls and upgrade path](results/t14.md). The tested public template has SHA-256 b67bc82d73b2915304a370bce73bc632a5c13a791e96c8ebc24986b7f8eeac32. Flasher 1.2 checks both the full template digest and normalized payload. The generic suffix 0x0110 is never transferred. The prepared 0x0100 file has a per-rack ID. Keep it private. Use uploader/Build.ps1 and run the resulting offline tests with --test-id followed by the private Shoreline reference and generic T14.dfu. T13.1 testing still takes the b190 ZIP and generic T13.1.dfu.
+
+Twelve Edit 8 and Mac Experimental 3 inspect the normalized image in editor/src/js/nand131.js. The drive menu under White Boost has 15 positions including stock. Eleven SR has 11 positions including stock. Knob ranges are floor(value × count / 128). The local editor IDs do not represent hardware MIDI IDs. C-Verb has ten 120-byte parameter rows and five Character settings. The cabinet IR uploader does not write room presets. Keep user slot and stock preset data separate.
+
 ## T13.1 Six Bass Chain and Twelve Edit 7
 
 The [generic DFU](https://github.com/GUMMIBRI/TwelveRack/releases/download/t13.1-six/T13.1.dfu) SHA-256 is 12ef50a93d1c728307a47f908c750e590b291e73dac210b787123a77856d19b4. Flasher 1.1 prepares it locally. Use [the guide](uploader/Personalization.md). Generate the release with builder/nand131/generic.py using two independently prepared Six DFUs and a new output path. The files must normalize to identical bytes. Keep every personalized copy private. Offline tests covered both USB block sizes, simulated MIDI ID retention and builder equivalence. The new installer has no hardware qualification yet.

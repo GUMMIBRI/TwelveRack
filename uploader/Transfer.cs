@@ -11,6 +11,14 @@ internal sealed class Transfer {
     readonly Stopwatch clock=new Stopwatch();
     ILink link;
     public bool Started;
+    public bool DataAttempted {get;private set;}
+    public bool DetachTimedOut {get;private set;}
+    public bool RestartTimedOut {get;private set;}
+    public Info Returned {get;private set;}
+    public static bool SameRuntime(Info a,Info b){
+        return a!=null && b!=null && !a.Boot && !b.Boot && a.Port==b.Port &&
+            a.Version==b.Version && a.Block==b.Block && a.Timeout==b.Timeout;
+    }
     public static ILink Open(){string p=Avid.PathNow();return p==null?null:new Avid(p);}
     public static Info Probe(){using(var h=Open()){Check.That(h!=null,"No rack detected.");return new Info(h);}}
     public Transfer(Func<ILink> open,Action<int> wait,Action<string,int> tell){connect=open;delay=wait;log=tell;}
@@ -27,6 +35,8 @@ internal sealed class Transfer {
                 Close();
             }catch(Win32Exception e){ Close();if(e.NativeErrorCode!=2 && e.NativeErrorCode!=433 && e.NativeErrorCode!=1167)throw; }
         }
+        DetachTimedOut=boot && !DataAttempted;
+        RestartTimedOut=!boot && DataAttempted;
         throw new IOException("Expected "+(boot?"update":"runtime")+" interface did not return. Keep the log. Do not assume completion.");
     }
     byte[] Status(){
@@ -64,7 +74,7 @@ internal sealed class Transfer {
         Check.That(!image.Generic,"Prepare a rack-specific image before transfer.");
         Check.That(restore==(image.Hash==Image.Stock),"Wrong upload operation.");
         Check.That(restore || !expected.Boot,"In update mode use verified stock recovery only.");
-        Started=false;clock.Restart();int number=0;
+        Started=DataAttempted=DetachTimedOut=RestartTimedOut=false;Returned=null;clock.Restart();int number=0;
         try {
             link=connect();Check.That(link!=null,"No Eleven Rack detected.");
             var first=new Info(link);
@@ -75,7 +85,8 @@ internal sealed class Transfer {
                 log("Requesting update mode on the same port.",0);
                 Started=true;
                 link.Call(0x22200c,new byte[]{1,0,(byte)first.Timeout,(byte)(first.Timeout>>8)},0);
-                delay(Math.Min(100,first.Timeout));
+                Close();
+                delay(Math.Min(2000,first.Timeout));
                 boot=WaitFor(true,first.Port);
             } else Ready();
             Check.That(boot.Boot && boot.Port==first.Port,"Update mode identity failed.");
@@ -86,6 +97,7 @@ internal sealed class Transfer {
             Started=true;
             for(int pos=0;pos<image.Payload;pos+=boot.Block,number++){
                 Check.That(clock.Elapsed.TotalHours<1,"Overall transfer timeout.");
+                DataAttempted=true;
                 Block(number,image.Data,pos,Math.Min(boot.Block,image.Payload-pos));
                 Accepted();
                 if(number%64==0 || number==total-1)log("Accepted block "+(number+1)+" of "+total,(number+1)*97/total);
@@ -107,6 +119,7 @@ internal sealed class Transfer {
             Check.That(current.Version==image.Revision,"Rack returned a different firmware revision. Check the display.");
             Check.That(last[0]==0,"Rack returned after status 0x0B. Check the display and log before any further action.");
             log("Rack returned in normal mode. Check the actual Amp Type menu. USB cannot confirm same-version content.",100);
+            Returned=current;
         }catch(Exception err){
             throw new IOException("At block "+number+". "+err.Message,err);
         }finally{Close();}

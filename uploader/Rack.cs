@@ -24,7 +24,7 @@ internal static class Check {
     }
 }
 internal sealed class Image {
-    public bool Generic {get {return Hash==Build.GenericHash;}}
+    public bool Generic {get {return Hash==Build.GenericHash||Hash==Build.ShorelineHash;}}
     public const string Stock="6aedddeb98615c3312174559c19d384252c625408461ef1ab4d8ef53f7489473";
     public const string T1="f6ce134f9d5919a6924617e63736720c944212bf9e0c2f3297aa215faa240bed";
     public static string Recovery { get {return Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Stock recovery","Eleven Rack 2.0.1 - Stock.dfu");}}

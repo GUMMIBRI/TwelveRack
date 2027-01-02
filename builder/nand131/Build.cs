@@ -13,6 +13,8 @@ class Build {
     const string Url="https://github.com/kdbo/elevenrack-community/releases/download/firmware-v2.0.2-b190/"+ZipName;
     const string ZipHash="4b861b10dd8a58b4053556e9b441093fb50f2460c1c0e234a30de05f57bdfb83";
     const string BaseHash="9dcfe5b02a351ee33110140e3c74ea075fe52de82ec34db0a61a0372a2cd6855";
+    internal const string ShorelineHash="b67bc82d73b2915304a370bce73bc632a5c13a791e96c8ebc24986b7f8eeac32";
+    const string ShorelineLayout="5e8cd3bb213a719fa6f08d8777fb71eb6dfbd11ea2dc6fba49178ec08cc45df6";
     const string Layout="6520ba34a13a8c5c27c8ccbe72dd8e4287ab7fa0a874c68defa6c0182dce5320";
     const int Panel=193536, Raw=Panel+5411840, Size=5649186;
     static void Check(bool ok,string why){if(!ok)throw new InvalidDataException(why);}
@@ -69,7 +71,11 @@ class Build {
         return Identity(Read(File.OpenRead(path),Size),false);
     }
     internal static string Identity(byte[] image,bool currentOnly){
-        Check(image.Length==Size,"Unexpected T13.1 size.");
+        bool shoreline;
+        return Identity(image,currentOnly,out shoreline);
+    }
+    internal static string Identity(byte[] image,bool currentOnly,out bool shoreline){
+        Check(image.Length==Size,"Unexpected firmware size.");
         Check(Crc(image,0,Size,uint.MaxValue)==0,"Invalid prior DFU checksum.");
         var data=new byte[Raw];
         Frames(image,data,false);
@@ -92,7 +98,8 @@ class Build {
         Put(data,0x2f364,Crc(data,0,0x2f364,uint.MaxValue));
         Put(data,Panel+5332828,Crc(data,Panel+5326608,Panel+5332824,0));
         var hash=Hash(data);
-        Check(hash==Layout||!currentOnly&&hash=="7a194ba147f20c2da6876d031a7df0271751bec22d79b023af01be37f9efbacc","Choose the exact original T13.1 NAND or Six Bass Chain DFU for this rack.");
+        shoreline=hash==ShorelineLayout;
+        Check(shoreline||hash==Layout||!currentOnly&&hash=="7a194ba147f20c2da6876d031a7df0271751bec22d79b023af01be37f9efbacc","Choose the matching T13.1 or T14 release file for this rack.");
         return uuid;
     }
     static byte[] Make(string source,string prior){
@@ -110,13 +117,14 @@ class Build {
     // Only the pinned release template can arrive without a rack identity.
     internal const string GenericHash="12ef50a93d1c728307a47f908c750e590b291e73dac210b787123a77856d19b4";
     internal static byte[] Rebind(byte[] source,string id){
-        bool generic=Hash(source)==GenericHash;
+        string digest=Hash(source);
+        bool generic=digest==GenericHash||digest==ShorelineHash;
         if(!generic)Identity(source,true);
         var image=(byte[])source.Clone();
         var data=new byte[Raw];
         Frames(image,data,false);
         if(generic){
-            Check(Hash(data)==Layout,"Wrong distribution layout.");
+            Check(Hash(data)==(digest==ShorelineHash?ShorelineLayout:Layout),"Wrong distribution layout.");
             image[Size-10]=0; // Distribution 0x0110 to installed 0x0100.
         }
         return Bind(image,data,id);

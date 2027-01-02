@@ -1,4 +1,7 @@
 # Twelve Rack Flasher
+For [T14 Shoreline](../results/t14.md), use [Flasher 1.2](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t14-shoreline). Choose **Prepare firmware** and keep the personalized copy private. The 1.1 instructions below apply to T13.1.
+
+
 
 Standalone Windows x64 GUI for Eleven Rack DFU files. It uses the installed Avid USB driver and Windows .NET Framework 4.5 or later. The EXE requires no installer, Python or companion DLLs. It does not install drivers.
 

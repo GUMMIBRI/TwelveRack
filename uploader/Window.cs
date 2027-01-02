@@ -9,7 +9,7 @@ using System.Text;
 using System.Reflection;
 [assembly: AssemblyTitle("Twelve Rack Flasher")]
 [assembly: AssemblyProduct("Twelve Rack")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 namespace Eleven {
 internal sealed class Window : Form {
     [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
@@ -28,6 +28,7 @@ internal sealed class Window : Form {
     Info info;
     Image chosen,backup;
     bool busy,failure,fileError;
+    Info retryExpected;
     sealed class ActionButton:Button {
         protected override void OnPaint(PaintEventArgs e){
             if(Enabled){base.OnPaint(e);return;}
@@ -69,7 +70,7 @@ internal sealed class Window : Form {
     }
     void State(){
         prepare.Enabled=!busy&&!offline&&!RecoveryOnly&&info!=null&&backup!=null&&release;
-        prepare.Text=plan==null?"Prepare T13.1":"My firmware";
+        prepare.Text=plan==null?"Prepare firmware":"My firmware";
         browse.Enabled=!busy;refresh.Enabled=!busy&&!offline;
         test.Enabled=!busy&&chosen!=null;history.Enabled=!busy;
         rescue.Enabled=!busy && (backup==null || CanWrite(backup));
@@ -86,8 +87,8 @@ internal sealed class Window : Form {
             backup==null?"Locate the original stock 2.0.1 file once to keep a recovery copy on this PC.":
             info==null?"Connect one Eleven Rack and click Refresh USB.":
             plan!=null?plan.Summary+" Simulation passed. Keep your firmware copy private.":
-            release?"Click Prepare T13.1 to match the selected file to this rack before writing.":
-            chosen==null?"Open T13.1.dfu or drop it here. No separate builder is needed.":
+            release?"Click Prepare firmware to match the selected file to this rack before writing.":
+            chosen==null?"Open T14.dfu or T13.1.dfu or drop it here. No separate builder is needed.":
             "Ready for review. Confirm the file and rack before writing.";
         Status(text,0,light);
     }
@@ -97,7 +98,21 @@ internal sealed class Window : Form {
         busy=true;info=null;State();
         device.Text="Checking USB…";device.ForeColor=muted;driver.Text="Looking for one Eleven Rack";
         try{
-            info=await Task.Run(()=>Transfer.Probe());
+            info=await Task.Run(()=>{
+                var first=Transfer.Probe();
+                if(Transfer.SameRuntime(retryExpected,first)){
+                    Thread.Sleep(500);
+                    var second=Transfer.Probe();
+                    Check.That(Transfer.SameRuntime(first,second),"USB mode changed during refresh.");
+                    return second;
+                }
+                return first;
+            });
+            if(Transfer.SameRuntime(retryExpected,info)){
+                failure=false;
+                Log("No data was attempted. Normal mode confirmed twice on the same port. A new review is required.");
+            }
+            retryExpected=null;
             device.Text=info.Boot?"●  Update mode":"●  Eleven Rack connected";
             driver.Text=RecoveryOnly?"Stock recovery only":"Normal mode   /   "+VersionLabel(info.Version);
             device.ForeColor=info.Boot?orange:mint;
@@ -133,9 +148,9 @@ internal sealed class Window : Form {
             var x=Image.Load(path);
             if(x.Hash==Image.Stock && backup==null)SetBackup(x,"Selected stock file");
             release=Personalize.IsRelease(x);
-            Check.That(release || !Personalize.HasIdField(x),"Unknown rack ID layout. Choose the T13.1 release or verified stock.");
+            Check.That(release || !Personalize.HasIdField(x),"Unknown rack ID layout. Choose a supported release or verified stock.");
             chosen=x;file.Text=x.Name;file.ForeColor=light;
-            details.Text=(x.Generic?"Generic T13.1":release?"T13.1 Six Bass Chain":x.Hash==Image.Stock?"Stock":x.Hash=="8d2aa672c46db00882cab3f93b78dd5220352ea3fc7ff5c8e76286ec185a3068"?"Native 40 T6":"Custom / unknown")+
+            details.Text=(release?(x.Generic?"Generic ":"Personal ")+Personalize.ReleaseName(x):x.Hash==Image.Stock?"Stock":x.Hash=="8d2aa672c46db00882cab3f93b78dd5220352ea3fc7ff5c8e76286ec185a3068"?"Native 40 T6":"Custom / unknown")+
                 "   ·   "+VersionLabel(x.Revision)+"   ·   "+x.Sections+" DSP sections";
             Log(x.ToString()+"\r\nSHA-256   "+x.Hash);
             Guide();
@@ -160,7 +175,7 @@ internal sealed class Window : Form {
             Status("Preparing a private copy. Your original file stays unchanged.",0,light);
             var next=await Task.Run(()=>new Personalize(rev,first,RigInfo.Read,selected,Path.Combine(Recovery.Folder,"My firmware")));
             chosen=next.Firmware;plan=next;release=true;fileError=false;
-            file.Text="T13.1   /   Six Bass Chain";file.ForeColor=mint;
+            file.Text=Personalize.ReleaseName(chosen)+"   /   Ready";file.ForeColor=mint;
             details.Text="Personal copy   /   "+chosen.Hash.Substring(0,12);
             Log("Private copy   "+plan.PathOnDisk+"   "+chosen.Hash);
             Guide();
@@ -184,7 +199,7 @@ internal sealed class Window : Form {
         bool restore=img.Hash==Image.Stock;
         var pending=restore?null:plan;
         if(!restore && (release || Personalize.HasIdField(img)) && (pending==null || pending.Firmware!=img)){
-            Status("This file contains a rack ID. Prepare T13.1 for this rack before writing.",0,red);return;
+            Status("This file contains a rack ID. Prepare firmware for this rack before writing.",0,red);return;
         }
         var expected=info;
         string what=restore?"Restore stock 2.0.1":"Write experimental firmware";
@@ -213,14 +228,27 @@ internal sealed class Window : Form {
                     }catch(Exception ex){try{journal.WriteLine(ex.ToString());}catch(IOException){}throw;}
                     finally{SetThreadExecutionState(0x80000000);}
                 });
-                failure=false;
+                failure=false;retryExpected=null;
             }
         }catch(Exception ex){
+            retryExpected=!failure && tx!=null && tx.DetachTimedOut && !tx.DataAttempted ? expected : null;
             failure=failure || (tx!=null && tx.Started);
             Log(ex.ToString());
-            Status(failure?"Stopped. Keep power and USB connected. Review the log before taking further action.":"Stopped before writing. Open the log for details.",progress.Value,red);
+            string reason=tx!=null && tx.RestartTimedOut
+                ?"All blocks accepted. Normal USB did not return. Keep power and USB connected. Check the rack display."
+                :retryExpected!=null?"No data sent. Once the rig is running normally, click Refresh USB."
+                :failure?"Stopped. Keep power and USB connected. Review the log before taking further action."
+                :"Stopped before writing. Open the log for details.";
+            Status(reason,progress.Value,red);
         }finally{
-            plan=null;info=null;device.Text="Refresh USB to check the rack";device.ForeColor=muted;driver.Text="Check the front panel after restart";
+            plan=null;info=tx==null||failure?null:tx.Returned;
+            if(info==null){
+                device.Text="Refresh USB to check the rack";device.ForeColor=muted;driver.Text="Check the front panel after restart";
+            }else{
+                device.Text="●  Eleven Rack connected";device.ForeColor=mint;
+                driver.Text="Normal mode   /   "+VersionLabel(info.Version);
+                chosen=null;release=false;file.Text="Open another firmware file";details.Text="";
+            }
             busy=false;State();
         }
     }
@@ -234,14 +262,14 @@ internal sealed class Window : Form {
     }
     Window(string path,bool localOnly){
         offline=localOnly;
-        Text="Twelve Rack Flasher 1.1   /   Eleven Rack";BackColor=bg;ForeColor=light;
+        Text="Twelve Rack Flasher 1.2   /   Eleven Rack";BackColor=bg;ForeColor=light;
         Icon=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
         if(Assembly.GetExecutingAssembly().GetManifestResourceInfo(Recovery.Resource)!=null)Text+="   /   Personal";
         AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);ClientSize=new Size(766,494);
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
         TextAt("TWELVE RACK",24,15,214,40,18,orange,bg,true);
         TextAt("Eleven Rack USB flasher",233,18,325,36,12,light,bg,false);
-        TextAt(offline?"OFFLINE MODE":"PREVIEW   /   1.1",580,18,163,36,9,muted,bg,true).TextAlign=ContentAlignment.MiddleRight;
+        TextAt(offline?"OFFLINE MODE":"RELEASE   /   1.2",580,18,163,36,9,muted,bg,true).TextAlign=ContentAlignment.MiddleRight;
         var usbRow=Row(70,"USB DEVICE",out device,out driver);
         usbRow.Controls.Add(refresh=Btn("Refresh USB",526,17,172,false,(s,e)=>Look()));
         var fileRow=Row(148,"FIRMWARE",out file,out details);
@@ -254,7 +282,7 @@ internal sealed class Window : Form {
         progress=new ProgressBar{Left=24,Top=359,Width=718,Height=9,Maximum=100,Style=ProgressBarStyle.Continuous};Controls.Add(progress);
         history=Btn("View log",24,389,110,false,(s,e)=>ShowLog());
         test=Btn("Simulate transfer",142,389,178,false,(s,e)=>Simulate());
-        prepare=Btn("Prepare T13.1",328,389,196,false,(s,e)=>Prepare());
+        prepare=Btn("Prepare firmware",328,389,196,false,(s,e)=>Prepare());
         install=Btn("Write to rack…",532,389,210,true,(s,e)=>Send(chosen));
         TextAt("Back up rigs and mute outputs. Keep power and USB connected until the rack restarts.",24,440,722,36,10,orange,bg,false);
         AllowDrop=true;
