@@ -4,9 +4,9 @@
 
 Thanks to the **Eleven Rack Users** Facebook group for sharing rigs and advice. [Original editors, Avid drivers, archived manual and stock recovery resources](https://github.com/GUMMIBRI/TwelveRack#original-editors-drivers-and-stock-firmware)
 
-[Download the portable Windows x64 preview](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-twelve.6) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
+[Download the portable Windows x64 preview](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t14-shoreline) · Extract the whole ZIP and launch **Twelve Edit.exe**. Java is included.
 
-[Mac Experimental 1 · Intel and Apple Silicon](https://github.com/GUMMIBRI/TwelveRack/releases/tag/editor-v1.1.0-mac.1) · [Mac setup and tester checklist](MACOS.md). Java is included. The app is ad hoc signed, without Apple notarization. Hardware MIDI needs testing.
+[Mac Experimental 3 · Intel and Apple Silicon](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t14-shoreline) · [Mac setup and tester checklist](MACOS.md). Java is included. The app is ad hoc signed, without Apple notarization. Hardware MIDI needs testing.
 
 [Twelve Rack research](https://github.com/GUMMIBRI/TwelveRack) · [Support GUMMIBRI on Ko-fi](https://ko-fi.com/gummibri)
 

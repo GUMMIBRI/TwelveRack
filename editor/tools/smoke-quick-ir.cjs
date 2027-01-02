@@ -33,13 +33,39 @@ app.whenReady().then(async()=>{
     await view("document.getElementById('open').click()");
     await wait(700);
     assert.equal(await view("document.getElementById('ir-open').hidden"),true);
-    assert.match(await view("document.getElementById('count').textContent"),/T13.1 NAND/);
+    assert.match(await view("document.getElementById('count').textContent"),/T13\.1 NAND|T14 C-Verb|T14 Shoreline/);
     await view("document.getElementById('connect').click()");
     await wait(800);
   }
   await ready('!!window.inlineIR && !!patch');
-  if(nand)assert.deepEqual(await run("Array.from(te('dist-model-select').options).filter(o=>Number(o.value)>=0x13100&&Number(o.value)<0x13106).map(o=>o.text.split(' · ')[0])"),nand.drivePreview);
+  if(nand)assert.deepEqual(await run("Array.from(te('dist-model-select').options).filter(o=>Number(o.value)>=0x13100&&Number(o.value)<0x1310e).map(o=>o.text.split(' · ')[0])"),nand.drivePreview);
   const change=(id,v)=>run("(()=>{const s=te('"+id+"');s.value='"+v+"';s.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  if(nand?.cverb){
+    const shoreline=nand.ir.version==='T14 Shoreline';
+    await run("te('copen-reverb').click()");
+    await ready("reverbPanelOpen && te('reverb-model-select').options.length==="+(shoreline?12:7));
+    for(let i=0;i<(shoreline?10:5);i++){
+      await change('reverb-model-select',0x14001+i);
+      await wait(90);
+      assert.equal(await run("patch.models[SLOT_REVERB]"),0x14001+i);
+      assert.deepEqual(await run("Array.from(te('reverb-knob-row').querySelectorAll('label'),l=>l.textContent)"),['Mix','Decay','Tone','Pre-Delay',...(shoreline?['Character']:[])]);
+      assert.equal(await run("+te('reverb-w-04').dataset.value"),32);
+      await run("updateReverbKnob(4,"+(10+i)+");saveLocalPatch()");
+    }
+    await change('reverb-model-select',40);
+    await wait(90);
+    assert.equal(await run("patch.models[SLOT_REVERB]"),40);
+    await change('reverb-model-select',0x14002);
+    await wait(90);
+    assert.equal(await run("+te('reverb-w-04').dataset.value"),11);
+    await run("te('btn-reverb-close').click()");
+    win.reload();await wait(1100);
+    await ready("!!window.inlineIR && !!patch");
+    await run("te('copen-reverb').click()");
+    await ready("+te('reverb-w-04').dataset.value===11");
+    await run("te('btn-reverb-close').click()");
+    console.log('PASS C-Verbs, Mix, per-room recall, Eleven SR, reload');
+  }
   const controls=()=>run("[te('mic-type-select').hidden,te('mic-type-select').options.length,te('mic-type-select').value,te('axis-btn').disabled,te('ir-current').offsetWidth>0]");
   assert.deepEqual(await controls(),[false,8,'1',false,false]);
   for(let i=0;i<15;i++){

@@ -4,18 +4,48 @@ const sessionAPI=window.electronAPI;
 const toolsMenu=te('te-tools');
 const isPreview131=localEditor&&rackMap.preview===true;
 const singlePicker=localEditor&&rackMap.ir?.single131;
+if(localEditor&&rackMap.cverb){
+  // Local draft IDs only. The device uses knob 6 on Eleven SR.
+  const picker=te('reverb-model-select');
+  const group=document.createElement('optgroup');
+  group.label='C-Verb · Eleven SR knob 6';
+  picker.append(group);
+  const spaces=['Room','Plate','Hall','Cave','Cathedral'];
+  const character=['T14 Breakwater','T14 Shoreline'].includes(rackMap.ir?.version);
+  if(character||rackMap.ir?.version==='T14 Coast') spaces[4]='Studio 111';
+  if(character||['T14 Ten','T14 Sky','T14 Coast'].includes(rackMap.ir?.version)) spaces.push('Bright','Dark','Silo','Surf','Cloud');
+  const edge=k=>Math.ceil(k*128/(spaces.length+1));
+  const ranges=spaces.map((_,i)=>edge(i+1)+'–'+(edge(i+2)-1));
+  spaces.forEach((space,i)=>{
+    const mid=0x14001+i,name='C-Verb '+space;
+    const model={mid,mids:[mid],name,paramLos:[4,2,3,6],typeControl:null,
+      rows:[[{label:'Mix',lo:4},{label:'Decay',lo:2},{label:'Tone',lo:3},
+             {label:'Pre-Delay',lo:6,unit:'ms',max:254/12}]],cverb:true};
+    if(character){
+      model.characters=['Off','Warm','Vintage','Lush','Air'];
+      model.paramLos.push(5);
+      model.rows[0].push({label:'Character',lo:5});
+    }
+    REVERB_MODELS.push(model);
+    REVERB_MODEL_BY_MID[mid]=model;
+    MODEL_NAMES[mid]=name;
+    MODEL_OUT_STEREO[mid]=true;
+    group.append(new Option(name+'  ·  '+ranges[i],String(mid)));
+  });
+  picker.title='Local draft only. On the rack, select Eleven SR and turn knob 6. Zero returns to Eleven SR. On Breakwater and Shoreline, use the second knob on page 2 for Character.';
+}
 if(singlePicker)te('te-connect').textContent='IR Librarian';
-if(isPreview131||(singlePicker&&[5,6].includes(rackMap.drivePreview?.length))){
+if(isPreview131||(singlePicker&&[5,6,14].includes(rackMap.drivePreview?.length))){
   // Private draft keys stay outside the rack's MIDI and saved-rig namespaces.
   (singlePicker?rackMap.drivePreview:rackMap.models).forEach((name,i)=>{
     const mid=0x13100+i;
-    const six=singlePicker&&rackMap.drivePreview.length===6;
+    const six=singlePicker&&rackMap.drivePreview.length>=6;
     const rows=six?[[{label:i===5?'Rate':'Drive',lo:2},{label:'Treble',lo:3},{label:'Bass',lo:5},{label:'Level',lo:4}]]:[[{label:i===3?'Gain':'Drive',lo:2},{label:'Tone',lo:3},{label:'Level',lo:4}]];
     if(!six&&i===2)rows.push([{label:'High gain',lo:5},{label:'High cut',lo:6}]);
     const model={mid,name,rows,paramLos:rows.flat().map(x=>x.lo)};
     DIST_MODELS.push(model);DIST_MODEL_BY_MID[mid]=model;
     MODEL_NAMES[mid]=name;MODEL_OUT_STEREO[mid]=false;
-    te('dist-model-select').add(new Option(name+' · Preview',String(mid)));
+    te('dist-model-select').add(new Option(name+(rackMap.drivePreview?.length===14?' · Knob 6 · '+Math.ceil((i+1)*128/15)+'–'+(Math.ceil((i+2)*128/15)-1):' · Preview'),String(mid)));
   });
   const button=te('te-connect');
   button.textContent='IR Librarian';
@@ -134,7 +164,7 @@ function rememberFX(){
 function localEffect(id){
   const [models,,update]=effects[id],mid=localBlock(id).modelId;
   const m=models.find(x=>x.mid===mid),saved=patch.fx[id+'-'+mid]||{};
-  for(const lo of m.paramLos||[])update(lo,saved[lo]??((lo===5&&id===SLOT_DELAY)||(mid===0x13102&&lo>=5)?0:64));
+  for(const lo of m.paramLos||[])update(lo,saved[lo]??(m.characters&&lo===5?0:m.cverb&&lo===4?32:(lo===5&&id===SLOT_DELAY)||(mid===0x13102&&lo>=5&&!singlePicker)?0:64));
   if(id===SLOT_DELAY&&delayPaintDeferred)flushDelayPaint();
   if(openFxHostSlot!=null&&fxHostPaintDeferred)flushFxHostPaint();
 }

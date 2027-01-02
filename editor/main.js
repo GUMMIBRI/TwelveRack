@@ -1466,7 +1466,7 @@ ipcMain.handle('twelve-rack-ir',async(e,op,slot)=>{
       clearRackIR();
       const link=rackIR=new RackIR(frame=>emit({frame:Array.from(frame)}));
       const snapshot=await link.list();
-      if(selectedMap?.ir?.nand&&selectedMap.rackId!==snapshot.id)throw Error('Choose the T13.1 DFU built for the connected rack.');
+      if(selectedMap?.ir?.nand&&selectedMap.rackId!==snapshot.id)throw Error('Choose the private DFU built for the connected rack.');
       if(link!==rackIR||!allowed())throw Error('Session changed.');
       rackDirectory=snapshot;
     }else if(op==='upload'){

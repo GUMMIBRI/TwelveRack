@@ -20,7 +20,7 @@
     const nand=b.length===5649186;
     check((nand||b.length===5515026) && h(end)===0xb811 && h(end+2)===(nand?0x2002:0x2001) &&
       h(end+4)===0xb011 && h(end+6)===0xdba && h(end+8)===256 &&
-      u(end+10)===0x12444655,'Expected an Eleven Rack 2.0.1 or T13.1 NAND DFU.');
+      u(end+10)===0x12444655,'Open your installed DFU. For a generic T14 or T13.1 file, use Flasher 1.2 first and choose My firmware.');
     check(crc(b)===0,'The DFU checksum failed.');
     const arm=new Uint8Array(nand?193536:189440),dsp=new Uint8Array(nand?5411840:5282816);
     const dest=[arm,dsp],next=[0,0];

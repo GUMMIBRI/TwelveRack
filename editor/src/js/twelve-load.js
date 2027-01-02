@@ -25,7 +25,7 @@ const versions={
 };
 function loadMap(file){
   const info=fs.statSync(file);
-  if(!info.isFile() || ![5515026,5649186].includes(info.size)) throw Error('Choose a complete Eleven Rack 2.0.1 or T13.1 NAND DFU.');
+  if(!info.isFile() || ![5515026,5649186].includes(info.size)) throw Error('Choose a complete Eleven Rack DFU.');
   const data=fs.readFileSync(file), fw=parse(data);
   const digest=crypto.createHash('sha256').update(data).digest('hex');
   if(fw.ir?.nand)return {...fw,filename:path.basename(file),digest,version:fw.ir.version};

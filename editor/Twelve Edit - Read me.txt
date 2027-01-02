@@ -1,14 +1,14 @@
-Twelve Edit | Windows x64 | Preview 7
+Twelve Edit | Windows x64 | Preview 8
 Based on Eleven Edit by Charles Wardick, with thanks to Guillaume Schmid.
 Thanks to Koen de Boeve for independent Eleven Rack community research.
 See CREDITS.md for project roles, source links and third-party acknowledgments.
 
 Extract the whole ZIP into a writable folder before starting Twelve Edit.exe.
 The included Java runtime works within this folder. No install is needed.
-T13.1 NAND
+T14 Shoreline and T13.1 NAND
 Use Tools > Firmware Browser > Open DFU and select the exact private file installed on this rack. Choose Use in editor, then Rack IRs. Choose both Eleven Rack Rig MIDI ports and click Read rack. Allow storage to finish starting up first.
 Select Cab / IR > IR, open the IR name picker and jump to User 1–8. Green arrows upload mono cabinet WAVs after confirmation. An upload changes every rig using that position. Back up rigs and IRs, mute outputs and wait for verification. Keep your original DFU. The editor never installs firmware.
-Patch editing and drive previews remain local on this map. Use Six Bass Chain for the updated drive selector. On the rack choose White Boost and turn knob 6. Ring VI intentionally modulates the signal.
+Patch editing and drive previews remain local on this map. On Shoreline use Eleven SR knob 6 for C-Verb. The new sounds are local drafts in Twelve Edit. On the rack choose White Boost and turn knob 6. Ring VI intentionally modulates the signal.
 
 Stock and earlier maps
 Start editing offline. Tools > Firmware Browser lets you choose Stock Eleven Rack or open your matching DFU. Choose Use in editor to apply the map. Keep the IR names file beside the DFU.

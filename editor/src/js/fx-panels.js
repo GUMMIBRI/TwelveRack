@@ -778,7 +778,7 @@ function updateReverbKnob(paramLo, val, isInteractive) {
       reverbHandleTypeChange(model, oldTypeIdx, idx);
     }
   } else if (valEl) {
-    valEl.textContent = reverbKnobDisplay(paramLo, val);
+    valEl.textContent = model?.characters && paramLo===5 ? model.characters[(val*5)>>7] : reverbKnobDisplay(paramLo, val);
   }
 }
 
