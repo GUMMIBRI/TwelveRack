@@ -2,15 +2,13 @@
 
 See [Custom amp guide](results/custom-amps.md) for the 31 added voices and the T13 to T13.1 single-IR name map. The first 33 amp positions retain their factory order. Slot 44 changes voicing. Slot 41 stays Fourteen. The 5150 II X uses adapted HeadRush clipping stages. The VH4 reference informed a static compression curve. Neither runs a neural model. Treat firmware testing and release status separately from this guide.
 
-> T13.1 NAND downloads are paused after a hardware report of crackle and ring-like artifacts in the new drives. See [the current advisory](results/t131.md). Keep the original rack ID and private DFU. Do not regenerate an ID for an installed rack. The replacement requires a listening test before release.
+## T13.1 Six Bass Chain and Twelve Edit 7
 
-## Preview 6 and drive follow-up
+[Release](https://github.com/GUMMIBRI/TwelveRack/releases/tag/t13.1-six) · [Install, upgrade and drive selector table](results/t131.md). Supersedes the withdrawn initial NAND builder. The Windows builder uses the verified b190 ZIP and a normalized delta. Never distribute a private DFU. Pass the prior installed T13.1 NAND DFU as the third CLI argument for an upgrade. Omitting it generates a new ID for a first stock install only. Verify files with builder/nand131/verify.py. The normalized panel plus processor digest is 6520ba34a13a8c5c27c8ccbe72dd8e4287ab7fa0a874c68defa6c0182dce5320.
 
-Use the installed per-unit T13.1 NAND DFU in the Windows editor. The reader verifies both regions, 33 DSP sections, per-unit ID consistency and the normalized builder digest. The Rack IRs session compares the attached ID before enabling uploads. Patch edits and drive previews are local. The old Mics lab template and PC-only export workflow below are historical. Tests include tools/test-rack-ir.cjs, tools/test-user-ir-lab.js and tools/smoke-quick-ir.cjs in editor. The last test uses an isolated Electron profile, a packaged app directory and the path to a locally generated DFU.
+The rack keeps all five DIST entries. White Boost knob 6 selects stock plus six extension voices. Bass stays on the chosen pedal. Ring VI is intentional. The corrected title lookup preserves ordinary chain entries including VOL. One pilot accepted all 5,474 blocks and returned to normal USB. Wider listening and hardware recall remain open.
 
-One owner reported five audible sounds by ear starting at minimum, crackle at the second and fifth and ring-like modulation at the third. No audio capture establishes which settings caused them. The released selector allocates four intervals to Glorious. A separate private Six experiment gives each of six drives and stock White Boost a single interval. Ring VI is a deliberate approximation. Simulated 16-frame warm Glorious processing dropped from 11,079 to 3,657 ideal issue cycles on the lab fixture. The candidate passed all 128 selector values, 360 saved-record cases and 170 simulated CAB copies. These are offline checks. No Six image, C-Verb or new NAND format is part of Preview 6 or the public T13.1 release.
-
-One pilot rack accepted all 5,474 blocks of Six and returned to normal USB. This confirms transfer and re-enumeration only. Listening, saved-rig recall and real-time DSP load still need hardware checks. The pilot retains the single IR path.
+The editor checks both normalized layouts and compares the connected rack ID before enabling IR uploads. Patch editing and drive previews are local. Run editor/tools/test-rack-ir.cjs and the packaged smoke-quick-ir.cjs with the private DFU for simulated IR controls, cancellation and readback. The upgrade path preserved the prior ID in offline tests.
 
 ## IR routing and C-Verb research
 

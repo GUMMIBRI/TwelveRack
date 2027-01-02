@@ -26,4 +26,3 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
-/builder/nand131/t131-delta.gz

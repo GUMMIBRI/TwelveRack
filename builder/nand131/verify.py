@@ -6,7 +6,7 @@ import struct
 import uuid
 import zlib
 
-LAYOUT = "7a194ba147f20c2da6876d031a7df0271751bec22d79b023af01be37f9efbacc"
+LAYOUT = "6520ba34a13a8c5c27c8ccbe72dd8e4287ab7fa0a874c68defa6c0182dce5320"
 
 
 def check(ok, message):
